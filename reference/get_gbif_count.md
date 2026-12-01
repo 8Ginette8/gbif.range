@@ -130,12 +130,12 @@ get_gbif_count(
   geo = NULL
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :         66 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :         69 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> [1] 300  66
+#> [1] 305  69
 
 # Get the total number of observations
 get_gbif_count(
@@ -145,12 +145,12 @@ get_gbif_count(
   geo = NULL
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :        300 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :        305 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = NULL, has_xy = NULL
-#> [1] 300 300
+#> [1] 305 305
 
 # Example of setting global 'geo' (all records are still kept)
 get_gbif_count(
@@ -160,12 +160,12 @@ get_gbif_count(
   geo = terra::ext()
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :        300 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :        305 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = NULL, has_xy = NULL
-#> [1] 300 300
+#> [1] 305 305
 
 # Example of fuzzy matching when search is set to FALSE
 get_gbif_count(
@@ -173,12 +173,12 @@ get_gbif_count(
   search = FALSE
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :         66 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :         69 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> [1] 300  66
+#> [1] 305  69
 
 # Example on the European Alps (has_xy = TRUE by default)
 shp.lonlat <- terra::vect(
@@ -194,12 +194,12 @@ get_gbif_count(
   geo = shp.lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      43445 |
-#> | Kept records                  :       6372 |
+#> | Total number (all records)    :      44487 |
+#> | Kept records                  :       6588 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> [1] 43445  6372
+#> [1] 44487  6588
 
 # }
 ```

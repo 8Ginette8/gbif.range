@@ -2,6 +2,8 @@
 
 ## gbif.range 1.9.2
 
+CRAN release: 2026-09-03
+
 - Updated Readme & Description
 - Compatibility with new rgbif R package v3.9
 

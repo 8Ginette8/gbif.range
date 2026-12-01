@@ -127,30 +127,31 @@ obs_paed <- get_gbif(
   grain = 1
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1059 |
-#> | Kept records                  :        633 |
+#> | Total number (all records)    :       1258 |
+#> | Kept records                  :        785 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> 
 #> ...GBIF records of Paederota bonarota: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering      80       553
-#>       Duplicated records      12       541
-#>          Absence records       0       541
-#>          Basis selection      49       492
-#>  Establishment selection       0       492
-#>               Time frame       0       492
-#>        Identical records       0       492
-#>         Raster centroids       0       492
+#>          Grain filtering     154       631
+#>       Duplicated records      44       587
+#>          Absence records       0       587
+#>          Basis selection      78       509
+#>  Establishment selection       0       509
+#>               Time frame       0       509
+#>        Identical records       0       509
+#>         Raster centroids       0       509
 #> 
-#> Initial records         : 633
-#> Total removed           : 141
-#> Final records (XY)      : 492
+#> Initial records         : 785
+#> Total removed           : 276
+#> Final records (XY)      : 509
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 
@@ -192,7 +193,7 @@ graphics::points(
 
 }
 #> ## Start of computation for species: Paederota bonarota ###
-#> 4 outlier's from 480 | proportion from total points: 1%
+#> 5 outlier's from 497 | proportion from total points: 1%
 #> ecoregion 1 of 27: 10
 #> ecoregion 2 of 27: 11
 #> ecoregion 3 of 27: 13

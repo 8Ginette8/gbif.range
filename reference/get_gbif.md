@@ -368,29 +368,30 @@ obs_am <- get_gbif(
        add_infos = c("recordedBy","issue")
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :         66 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :         69 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
 #> 
 #> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       6        60
-#>          Absence records       0        60
-#>          Basis selection      16        44
-#>  Establishment selection       0        44
-#>               Time frame       0        44
-#>        Identical records       0        44
-#>         Raster centroids       0        44
+#>          Grain filtering       7        62
+#>          Absence records       0        62
+#>          Basis selection      16        46
+#>  Establishment selection       0        46
+#>               Time frame       0        46
+#>        Identical records       0        46
+#>         Raster centroids       0        46
 #> 
-#> Initial records         : 66
-#> Total removed           : 22
-#> Final records (XY)      : 44
+#> Initial records         : 69
+#> Total removed           : 23
+#> Final records (XY)      : 46
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 

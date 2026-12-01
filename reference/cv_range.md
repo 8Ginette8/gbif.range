@@ -105,30 +105,31 @@ eco_terra <- read_ecoreg(
 # First download the worldwide observations of the panda from GBIF
 obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :         66 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :         69 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
 #> 
 #> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       6        60
-#>       Duplicated records      13        47
-#>          Absence records       0        47
-#>          Basis selection       8        39
-#>  Establishment selection       0        39
-#>               Time frame       0        39
-#>        Identical records       0        39
-#>         Raster centroids       0        39
+#>          Grain filtering       7        62
+#>       Duplicated records      13        49
+#>          Absence records       0        49
+#>          Basis selection       8        41
+#>  Establishment selection       0        41
+#>               Time frame       0        41
+#>        Identical records       0        41
+#>         Raster centroids       0        41
 #> 
-#> Initial records         : 66
-#> Total removed           : 27
-#> Final records (XY)      : 39
+#> Initial records         : 69
+#> Total removed           : 28
+#> Final records (XY)      : 41
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
@@ -152,7 +153,7 @@ am_test <- cv_range(
 
 }
 #> ## Start of computation for species: Ailuropoda melanoleuca ###
-#> 11 outlier's from 39 | proportion from total points: 28%
+#> 10 outlier's from 41 | proportion from total points: 24%
 #> ecoregion 1 of 5: Daba Mountains Evergreen Forests
 #> ecoregion 2 of 5: Qin Ling Mountains Deciduous Forests
 #> ecoregion 3 of 5: Qionglai-Minshan Conifer Forests
@@ -166,12 +167,12 @@ am_test <- cv_range(
 #> ...fold4
 #> ...fold5
 #> 
-#>        TP FA     TA    FP   Precision Sensitivity Specificity         TSS
-#> CV1  12.0  0 1210.0 711.0 0.016597510   1.0000000   0.6298803  0.62988027
-#> CV2   5.0  1 1179.0 288.0 0.017064846   0.8333333   0.8036810  0.63701431
-#> CV3   3.0  2 1366.0 222.0 0.013333333   0.6000000   0.8602015  0.46020151
-#> CV4   3.0  2 2130.0 303.0 0.009803922   0.6000000   0.8754624  0.47546239
-#> CV5   0.0  5 2548.0  43.0 0.000000000   0.0000000   0.9834041 -0.01659591
-#> Mean  4.6  2 1686.6 313.4 0.011359922   0.6066667   0.8305258  0.43719252
+#>        TP  FA     TA    FP  Precision Sensitivity Specificity          TSS
+#> CV1  12.0 0.0  943.0 375.0 0.03100775   1.0000000   0.7154780  0.715477997
+#> CV2   6.0 1.0 1123.0 523.0 0.01134216   0.8571429   0.6822600  0.539402881
+#> CV3   5.0 1.0 1323.0 261.0 0.01879699   0.8333333   0.8352273  0.668560606
+#> CV4   3.0 2.0 2558.0 234.0 0.01265823   0.6000000   0.9161891  0.516189112
+#> CV5   0.0 5.0 2634.0  26.0 0.00000000   0.0000000   0.9902256 -0.009774436
+#> Mean  5.2 1.8 1716.2 283.8 0.01476103   0.6580952   0.8278760  0.485971232
 # }
 ```

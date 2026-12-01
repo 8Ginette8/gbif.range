@@ -65,30 +65,31 @@ obs_paed <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1059 |
-#> | Kept records                  :        633 |
+#> | Total number (all records)    :       1258 |
+#> | Kept records                  :        785 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> 
 #> ...GBIF records of Paederota bonarota: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       0       633
-#>       Duplicated records      31       602
-#>          Absence records       0       602
-#>          Basis selection      74       528
-#>  Establishment selection       0       528
-#>               Time frame       0       528
-#>        Identical records       0       528
-#>         Raster centroids       0       528
+#>          Grain filtering      20       765
+#>       Duplicated records      82       683
+#>          Absence records       0       683
+#>          Basis selection     137       546
+#>  Establishment selection       0       546
+#>               Time frame       0       546
+#>        Identical records       0       546
+#>         Raster centroids       0       546
 #> 
-#> Initial records         : 633
-#> Total removed           : 105
-#> Final records (XY)      : 528
+#> Initial records         : 785
+#> Total removed           : 239
+#> Final records (XY)      : 546
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 obs_saxi <- get_gbif(
@@ -96,30 +97,31 @@ obs_saxi <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      20591 |
-#> | Kept records                  :        421 |
+#> | Total number (all records)    :      20966 |
+#> | Kept records                  :        447 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> 
 #> ...GBIF records of Saxifraga cernua: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       5       416
-#>       Duplicated records     287       129
-#>          Absence records       0       129
-#>          Basis selection      62        67
-#>  Establishment selection       0        67
-#>               Time frame       0        67
-#>        Identical records       0        67
-#>         Raster centroids       0        67
+#>          Grain filtering       9       438
+#>       Duplicated records     295       143
+#>          Absence records       0       143
+#>          Basis selection      75        68
+#>  Establishment selection       0        68
+#>               Time frame       0        68
+#>        Identical records       0        68
+#>         Raster centroids       0        68
 #> 
-#> Initial records         : 421
-#> Total removed           : 354
-#> Final records (XY)      : 67
+#> Initial records         : 447
+#> Total removed           : 379
+#> Final records (XY)      : 68
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 

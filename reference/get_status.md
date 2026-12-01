@@ -147,6 +147,9 @@ backbone taxonomy.
 # \donttest{
 # --- 1. Default: accepted name + synonyms only ---
 tax <- get_status("Ailuropoda melanoleuca")
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax
 #>                  canonicalName    rank gbif_key
 #> 2433399 Ailuropoda melanoleuca SPECIES  2433399
@@ -167,6 +170,10 @@ tax
 # --- 2. Include infra-specific taxa (subspecies, varieties) ---
 # These are the same keys retrieved by get_gbif()
 tax_ch <- get_status("Ailuropoda melanoleuca", level = "children")
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax_ch
 #>                                  canonicalName       rank gbif_key
 #> 2433399                 Ailuropoda melanoleuca    SPECIES  2433399
@@ -193,6 +200,10 @@ tax_ch
 # --- 3. Include alternative name string representations (inspection only) ---
 # RELATED rows are not used by get_gbif()
 tax_rel <- get_status("Ailuropoda melanoleuca", level = "all")
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax_rel
 #>                             canonicalName       rank gbif_key
 #> 1                  Ailuropoda melanoleuca    SPECIES  2433399
@@ -254,6 +265,9 @@ tax_rel
 # --- 4. Fuzzy matching for uncertain names ---
 # sp_nameMatch = "VARIANT" for close but non-identical fuzzy matches
 get_status("Ailuropoda melanoleuca", search = FALSE)
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 #>                  canonicalName    rank gbif_key
 #> 2433399 Ailuropoda melanoleuca SPECIES  2433399
 #> 9387176 Aeluropus melanoleucus SPECIES  9387176

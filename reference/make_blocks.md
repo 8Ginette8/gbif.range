@@ -73,30 +73,31 @@ which uses this function internally to create cross-validation folds.
 # Downloading worldwide all the observations of the great panda
 obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> |--------------------------------------------|
-#> | Total number (all records)    :        300 |
-#> | Kept records                  :         66 |
+#> | Total number (all records)    :        305 |
+#> | Kept records                  :         69 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
 #> 
 #> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> ------------- #1 (100%..)               
+#> 
+------------- #1 (100%..)               
 #> 
 #> ...Records (XY) filtering summary:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       6        60
-#>       Duplicated records      13        47
-#>          Absence records       0        47
-#>          Basis selection       8        39
-#>  Establishment selection       0        39
-#>               Time frame       0        39
-#>        Identical records       0        39
-#>         Raster centroids       0        39
+#>          Grain filtering       7        62
+#>       Duplicated records      13        49
+#>          Absence records       0        49
+#>          Basis selection       8        41
+#>  Establishment selection       0        41
+#>               Time frame       0        41
+#>        Identical records       0        41
+#>         Raster centroids       0        41
 #> 
-#> Initial records         : 66
-#> Total removed           : 27
-#> Final records (XY)      : 39
+#> Initial records         : 69
+#> Total removed           : 28
+#> Final records (XY)      : 41
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
