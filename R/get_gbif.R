@@ -6,10 +6,12 @@
 #' Downloads occurrence records from GBIF for a focal taxon, resolving the
 #' input name against the GBIF backbone taxonomy and querying by accepted
 #' taxon key — thereby capturing records linked to synonyms and infra-specific
-#' taxa (subspecies, varieties) in the same way as the GBIF website. Large
-#' requests are automatically split into spatial tiles, and a series of
-#' post-download filters can be applied to clean records for spatial analyses
-#' and range mapping.
+#' taxa (subspecies, varieties) in the same way as the GBIF website. Three
+#' retrieval methods are available: \code{method = "auto"} (), rgbif-credential
+#' \code{method = "download"} () and \code{method = "grid"} (). Selecting
+#' \code{method = "auto"} picks one strategy inferred from the number of records
+#' and the study \code{grain}. A series of filters can be applied to clean records
+#' for spatial analyses and range mapping.
 #' 
 #' @param sp_name Character. String with the species name. Scientific names at
 #' genus-species level are expected; fuzzy matching is available when
