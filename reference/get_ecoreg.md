@@ -43,6 +43,6 @@ to download and load a layer in one step.
 # Download one of the ecoregion datasets listed in ecoreg_list
 get_ecoreg(ecoreg_name = "eco_marine", save_dir = tempdir())
 #> Downloading eco_marine (Marine Ecoregions of the World (coastal, no open ocean))...
-#> eco_marine saved in /tmp/RtmpJt5W1D/eco_marine
+#> eco_marine saved in /tmp/RtmpbGIX0q/eco_marine
 # }
 ```

@@ -135,7 +135,7 @@ obs <- get_gbif("Ailuropoda melanoleuca")
 #> | spatial_issue = FALSE, has_xy = TRUE
 #> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Ailuropoda melanoleuca...
-#> 70 records downloaded in 0.8 s
+#> 70 records downloaded in 1.6 s
 #> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
@@ -283,14 +283,14 @@ if (requireNamespace("data.table", quietly = TRUE)) {
 #> 2 Crocuta crocuta        20
 #> 1   Hyaena hyaena        20
 #>                                                                        species_file
-#> 2 /tmp/RtmpJt5W1D/gbif_pkg_split/occurrences_speciesKey_5218781_Crocuta_crocuta.csv
-#> 1   /tmp/RtmpJt5W1D/gbif_pkg_split/occurrences_speciesKey_5218777_Hyaena_hyaena.csv
+#> 2 /tmp/RtmpbGIX0q/gbif_pkg_split/occurrences_speciesKey_5218781_Crocuta_crocuta.csv
+#> 1   /tmp/RtmpbGIX0q/gbif_pkg_split/occurrences_speciesKey_5218777_Hyaena_hyaena.csv
 #>      species_name n_points
 #> 1   Hyaena hyaena       20
 #> 2 Crocuta crocuta       20
 #>                                                                     range_file
-#> 1   /tmp/RtmpJt5W1D/gbif_pkg_ranges/range_speciesKey_5218777_Hyaena_hyaena.rds
-#> 2 /tmp/RtmpJt5W1D/gbif_pkg_ranges/range_speciesKey_5218781_Crocuta_crocuta.rds
+#> 1   /tmp/RtmpbGIX0q/gbif_pkg_ranges/range_speciesKey_5218777_Hyaena_hyaena.rds
+#> 2 /tmp/RtmpbGIX0q/gbif_pkg_ranges/range_speciesKey_5218781_Crocuta_crocuta.rds
 #> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
 #> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
 
