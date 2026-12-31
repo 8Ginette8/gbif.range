@@ -14,7 +14,7 @@ To streamline data acquisition, **gbif.range** handles synonym-aware [Global Bio
 
 For full documentation, workflows, and examples, visit the **[package website](https://8ginette8.github.io/gbif.range/)**.
 
-<img src="man/figures/how_it_works.gif" width="60%" alt="How gbif.range works: records, isolated records set aside, occupied ecoregions, range map"/>
+<p align="center"><img src="man/figures/how_it_works.gif" width="75%" alt="How gbif.range works: records, isolated records set aside, occupied ecoregions, range map"/></p>
 
 ## Installation
 
