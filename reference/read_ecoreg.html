@@ -14,7 +14,7 @@ If the requested data are not available locally, they are downloaded first."><me
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@ If the requested data are not available locally, they are downloaded first."><me
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Read an Ecoregion Layer</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/get_ecoreg.R" class="external-link"><code>R/get_ecoreg.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/get_ecoreg.R" class="external-link"><code>R/get_ecoreg.R</code></a></small>
       <div class="d-none name"><code>read_ecoreg.Rd</code></div>
     </div>
 
@@ -82,17 +82,41 @@ location is used instead.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An ecoregion layer as a <code>SpatVector</code> or <code>sf</code> object,
-depending on <code>format</code>.</p>
+depending on <code>format</code>; for <code>eco_hd_marine</code>, with the
+coast-clipped polygons in <code>attr(x, "coast_clipped")</code> (see Details).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Four datasets are currently available:</p>
 <p>(1) <code>eco_terra</code> for terrestrial species, based on The Nature
-Conservancy version adapted from Olson et al. (2001).</p>
-<p>(2) <code>eco_marine</code> for marine species, based on Spalding et al. (2007,
-2012).</p>
-<p>(3) <code>eco_hd_marine</code>, a higher-resolution marine version.</p>
-<p>(4) <code>eco_fresh</code> for freshwater species, based on Abell et al. (2008).</p>
+Conservancy version adapted from Olson et al. (2001). Levels
+(<code>ecoreg_name</code> in <code><a href="get_range.html">get_range()</a></code>): <code>"ECO_NAME"</code>,
+<code>"WWF_MHTNAM"</code>, <code>"WWF_REALM2"</code>.</p>
+<p>(2) <code>eco_marine</code> for coastal marine species (no open ocean), based on
+Spalding et al. (2007, 2012). Levels: <code>"ECOREGION"</code>, <code>"PROVINCE"</code>, <code>"REALM"</code>.</p>
+<p>(3) <code>eco_hd_marine</code> (recommended for marine species): marine
+ecoregions (Spalding et al. 2007) plus pelagic provinces (Spalding et al.
+2012), so it covers the open ocean. Levels: <code>"ECOREGION"</code>,
+<code>"PROVINC"</code>, <code>"REALM"</code>. <code>"ECOREGION"</code> is empty for the 37
+pelagic provinces (<code>TYPE = "PPOW"</code>): with <code>ecoreg_name = "ECOREGION"</code>,
+<code><a href="get_range.html">get_range()</a></code> keeps their records and names each one
+<code>"unnamed_&lt;row&gt;"</code> (use <code>"PROVINC"</code> for named open-ocean
+provinces). The archive holds two versions,
+and <code>read_ecoreg()</code> provides both: it returns the polygons that are
+not clipped to the coast (coastal ecoregions extend over land, so records
+on the shore fall inside), with the coast-clipped polygons attached as
+<code>attr(x, "coast_clipped")</code>. <code><a href="get_range.html">get_range()</a></code> builds the range on
+the first and cuts the final range with the second, so the range holds no
+land. In a test on 160 marine species (IUCN maps, balanced), this kept
+nearly all records (0.2% outside vs 15% with the coast-clipped polygons
+alone) and raised TSS from 0.36 to 0.41.</p>
+<p><code>eco_marine</code> (coastal ecoregions only, no open ocean) remains
+available; its polygons extend over land and ranges built on it are not cut
+to the sea.</p>
+<p>(4) <code>eco_fresh</code> for freshwater species, based on Abell et al. (2008).
+Level: <code>"ECOREGION"</code>.</p>
+<p>Layers are returned as published, without repairing invalid geometries;
+<code><a href="get_range.html">get_range()</a></code> repairs only the ecoregions it uses.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

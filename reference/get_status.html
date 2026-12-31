@@ -16,7 +16,7 @@ available."><meta property="og:image" content="https://8ginette8.github.io/gbif.
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@ available."><meta property="og:image" content="https://8ginette8.github.io/gbif.
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Retrieve Taxonomy and IUCN Status from GBIF</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/get_status.R" class="external-link"><code>R/get_status.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/get_status.R" class="external-link"><code>R/get_status.R</code></a></small>
       <div class="d-none name"><code>get_status.Rd</code></div>
     </div>
 
@@ -188,9 +188,6 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># --- 1. Default: accepted name + synonyms only ---</span></span></span>
 <span class="r-in"><span><span class="va">tax</span> <span class="op">&lt;-</span> <span class="fu">get_status</span><span class="op">(</span><span class="st">"Ailuropoda melanoleuca"</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
 <span class="r-in"><span><span class="va">tax</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  canonicalName    rank gbif_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2433399 Ailuropoda melanoleuca SPECIES  2433399</span>
@@ -211,10 +208,6 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
 <span class="r-in"><span><span class="co"># --- 2. Include infra-specific taxa (subspecies, varieties) ---</span></span></span>
 <span class="r-in"><span><span class="co"># These are the same keys retrieved by get_gbif()</span></span></span>
 <span class="r-in"><span><span class="va">tax_ch</span> <span class="op">&lt;-</span> <span class="fu">get_status</span><span class="op">(</span><span class="st">"Ailuropoda melanoleuca"</span>, level <span class="op">=</span> <span class="st">"children"</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
 <span class="r-in"><span><span class="va">tax_ch</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                  canonicalName       rank gbif_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2433399                 Ailuropoda melanoleuca    SPECIES  2433399</span>
@@ -241,10 +234,6 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
 <span class="r-in"><span><span class="co"># --- 3. Include alternative name string representations (inspection only) ---</span></span></span>
 <span class="r-in"><span><span class="co"># RELATED rows are not used by get_gbif()</span></span></span>
 <span class="r-in"><span><span class="va">tax_rel</span> <span class="op">&lt;-</span> <span class="fu">get_status</span><span class="op">(</span><span class="st">"Ailuropoda melanoleuca"</span>, level <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
 <span class="r-in"><span><span class="va">tax_rel</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                             canonicalName       rank gbif_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                  Ailuropoda melanoleuca    SPECIES  2433399</span>
@@ -306,9 +295,6 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
 <span class="r-in"><span><span class="co"># --- 4. Fuzzy matching for uncertain names ---</span></span></span>
 <span class="r-in"><span><span class="co"># sp_nameMatch = "VARIANT" for close but non-identical fuzzy matches</span></span></span>
 <span class="r-in"><span><span class="fu">get_status</span><span class="op">(</span><span class="st">"Ailuropoda melanoleuca"</span>, search <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  canonicalName    rank gbif_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2433399 Ailuropoda melanoleuca SPECIES  2433399</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9387176 Aeluropus melanoleucus SPECIES  9387176</span>
@@ -335,20 +321,21 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
 <span class="r-in"><span><span class="va">returned_keys</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">occ</span><span class="op">$</span><span class="va">acceptedTaxonKey</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Keys in get_status() - backbone taxa (ACCEPTED + CHILDREN)</span></span></span>
-<span class="r-in"><span><span class="va">valid_keys</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">valid_keys</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Keys returned by get_gbif()</span></span></span>
-<span class="r-in"><span><span class="va">returned_keys</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">returned_keys</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Are all occurrence keys known backbone keys?</span></span></span>
 <span class="r-in"><span><span class="co"># FALSE indicates non-backbone entries (e.g. BOLD sequences) are present</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">returned_keys</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">valid_keys</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">returned_keys</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">valid_keys</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Inspect non-backbone records - typically MATERIAL_SAMPLE, excluded by default</span></span></span>
+<span class="r-in"><span><span class="co"># Inspect non-backbone records - typically MATERIAL_SAMPLE (e.g. BOLD</span></span></span>
+<span class="r-in"><span><span class="co"># sequences), which get_gbif() keeps by default</span></span></span>
 <span class="r-in"><span><span class="va">extra_keys</span> <span class="op">&lt;-</span> <span class="va">returned_keys</span><span class="op">[</span><span class="op">!</span><span class="va">returned_keys</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">valid_keys</span><span class="op">]</span></span></span>
-<span class="r-in"><span><span class="va">extra_keys</span></span></span>
-<span class="r-in"><span><span class="va">occ</span><span class="op">[</span><span class="va">occ</span><span class="op">$</span><span class="va">acceptedTaxonKey</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">extra_keys</span>,</span></span>
-<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"acceptedTaxonKey"</span>, <span class="st">"scientificName"</span>, <span class="st">"basisOfRecord"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">extra_keys</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">occ</span><span class="op">[</span><span class="va">occ</span><span class="op">$</span><span class="va">acceptedTaxonKey</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">extra_keys</span>,</span></span>
+<span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"acceptedTaxonKey"</span>, <span class="st">"scientificName"</span>, <span class="st">"basisOfRecord"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Note: not all valid_keys need to appear in returned_keys - some subspecies</span></span></span>
 <span class="r-in"><span><span class="co"># may have no records in GBIF at all (e.g. extinct taxa) or may have been</span></span></span>
@@ -356,9 +343,15 @@ approaches to querying the GBIF backbone taxonomy.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># --- 6. Input name flagged correctly regardless of how GBIF resolves it ---</span></span></span>
 <span class="r-in"><span><span class="co"># sp_nameMatch = "INPUT" marks the row closest to the submitted name</span></span></span>
-<span class="r-in"><span><span class="va">tax_ch</span><span class="op">[</span><span class="va">tax_ch</span><span class="op">$</span><span class="va">sp_nameMatch</span> <span class="op">==</span> <span class="st">"INPUT"</span>, <span class="op">]</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tax_ch</span><span class="op">[</span><span class="va">tax_ch</span><span class="op">$</span><span class="va">sp_nameMatch</span> <span class="op">==</span> <span class="st">"INPUT"</span>, <span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "2433399" "9087131" "9460321"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1]  9087131  2433399 10136860  9460321</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10136860</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    acceptedTaxonKey scientificName   basisOfRecord</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29         10136860   BOLD:AAE5339 MATERIAL_SAMPLE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  canonicalName    rank gbif_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2433399 Ailuropoda melanoleuca SPECIES  2433399</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                               scientificName gbif_status      Genus  Family</span>

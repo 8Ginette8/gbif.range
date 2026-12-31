@@ -16,11 +16,13 @@ make_tiles(geo, ntiles, sext = TRUE)
   Spatial extent or geometry. Used to define the study area. Accepted
   classes are `Extent`, `SpatExtent`, `SpatialPolygon`,
   `SpatialPolygonDataFrame`, `SpatVector`, and `sf`. If `NULL`, the
-  whole globe is used.
+  whole globe is used. Objects in another projection are converted to
+  longitude / latitude first.
 
 - ntiles:
 
-  Numeric. Approximate number of tiles to create.
+  Numeric. Approximate number of tiles to create: rounded down to a
+  square number (`floor(sqrt(ntiles))^2`, e.g. 20 gives 16).
 
 - sext:
 
@@ -48,8 +50,11 @@ Ecological Monographs, 91(2), e01433.
 
 ## See also
 
-[`get_gbif`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)()
-which uses this tiling internally for large extents.
+[`get_gbif`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)(),
+whose `"search"` method uses this tiling only as a fallback, above
+10,000 records when the GBIF density map cannot be used (see "Methods"
+in
+[`?get_gbif`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)).
 
 ## Examples
 
@@ -61,6 +66,6 @@ shp_path <- paste0(
 )
 shp_lonlat <- terra::vect(shp_path)
  
-# Apply the function to divide the extent in ~20 fragments
+# Apply the function to divide the extent in 16 tiles (20 rounded down to 4 x 4)
 mt <- make_tiles(geo = shp_lonlat, ntiles = 20, sext = TRUE)
 ```

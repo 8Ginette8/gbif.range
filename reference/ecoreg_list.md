@@ -2,9 +2,10 @@
 
 A named list describing the ecoregion layers that can be downloaded with
 [`get_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/get_ecoreg.md).
-Each element is itself a list with three character fields: `filename`
-(the local save name), `link` (the download URL), and `description` (a
-short label).
+Each element is itself a list with character fields: `filename` (the
+local save name), `link` (the download URL), `description` (a short
+label) and, when the archive holds several shapefiles, `shp` (the one to
+read) and `coast` (the coast-clipped one used to cut ranges to the sea).
 
 ## Usage
 
@@ -28,11 +29,24 @@ A list with each element containing:
 
   A short description of the file.
 
+- shp:
+
+  Optional. Name of the shapefile to read when the archive holds
+  several.
+
+- coast:
+
+  Optional. Name of the coast-clipped shapefile of the same archive,
+  attached by
+  [`read_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/read_ecoreg.md)
+  and used by
+  [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+  to cut ranges to the sea.
+
 ## Value
 
 A named list of length 4, one element per available ecoregion dataset,
-each with `filename`, `link`, and `description` fields as described in
-`Format`.
+with the fields described in `Format`.
 
 ## See also
 
@@ -75,7 +89,7 @@ ecoreg_list
 #> [1] "https://www.arcgis.com/sharing/rest/content/items/903c3ae05b264c00a3b5e58a4561b7e6/data"
 #> 
 #> [[3]]$description
-#> [1] "Marine Ecoregions of the World"
+#> [1] "Marine Ecoregions of the World (coastal, no open ocean)"
 #> 
 #> 
 #> [[4]]
@@ -87,6 +101,12 @@ ecoreg_list
 #> 
 #> [[4]]$description
 #> [1] "High Definition Marine Ecoregions and Pelagic Provinces of the World (2007, 2012)"
+#> 
+#> [[4]]$shp
+#> [1] "WCMC-036-MEOW-PPOW-2007-2012-NoCoast.shp"
+#> 
+#> [[4]]$coast
+#> [1] "WCMC-036-MEOW-PPOW-2007-2012.shp"
 #> 
 #> 
 ```

@@ -19,24 +19,34 @@ species, while modelling workflows require advanced technical expertise
 and highly accurate, spatially continuous occurrence data that often
 demand intensive error-cleaning. The **gbif.range** R package overcomes
 these limitations by providing a user-friendly, integrated workflow to
-generate ecologically informed range maps from sparse observations using
-environmental clustering and convex hulls.
+generate ecologically informed range maps from sparse observations:
+records are grouped, isolated records set aside, and each occupied
+ecoregion receives the part of the range its records support, with
+distances that adapt to the species’ extent and record density.
 
 To streamline data acquisition, **gbif.range** handles synonym-aware
 [Global Biodiversity Information Facility (GBIF)](https://www.gbif.org)
-downloads and uses dynamic geographic tiling to bypass GBIF’s 100,000
-record API limit without credentials. The package also automates data
-curation via 13 custom and configurable `CoordinateCleaner` filters, and
-constrains estimated ranges using built-in or custom terrestrial,
-marine, and freshwater ecoregion layers to prevent over-prediction into
-non-viable habitats. For large-scale workflows, a dedicated disk-based
-pipeline processes multi-species exports without memory limits, while
-built-in cross-validation and evaluation functions enable rigorous map
-validation against independent datasets, offering a robust, low-barrier
-alternative to traditional modeling approaches.
+retrieval within GBIF’s usage guidelines: the occurrence search for most
+species (capped at 80,000 records), a ~10 km grid of occupied cells from
+GBIF’s density maps for species with many records, or a GBIF download
+with its own DOI when record-level detail is needed at fine grain.
+[`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
+turns any of these into a citable GBIF reference. The package also
+automates data curation via 13 custom and configurable
+`CoordinateCleaner` filters, and constrains estimated ranges using
+built-in or custom terrestrial, marine, and freshwater ecoregion layers
+to prevent over-prediction into non-viable habitats. For large-scale
+workflows, a dedicated disk-based pipeline processes multi-species
+exports without memory limits, while built-in checks (a jackknife for
+sparse species, a robustness index, cross-validation) and evaluation
+against independent datasets support map validation, offering a robust,
+low-barrier alternative to traditional modeling approaches.
 
 For full documentation, workflows, and examples, visit the **[package
 website](https://8ginette8.github.io/gbif.range/)**.
+
+![How gbif.range works: records, isolated records set aside, occupied
+ecoregions, range map](reference/figures/how_it_works.gif)
 
 ## Installation
 
@@ -52,6 +62,10 @@ remotes::install_github("8Ginette8/gbif.range", build_vignettes = TRUE)
 library(gbif.range)
 ```
 
+gbif.range 2.0.0 replaces the range method of earlier versions. To
+reproduce results obtained with gbif.range \< 2.0.0, install that
+version: `remotes::install_version("gbif.range", "1.9.2")`.
+
 ## Quick example
 
 ``` r
@@ -64,9 +78,11 @@ eco_terra <- read_ecoreg(ecoreg_name = "eco_terra", save_dir = tempdir())
 range_tiger <- get_range(occ_coord = obs_pt,
                          ecoreg = eco_terra,
                          ecoreg_name = "ECO_NAME",
-                         degrees_outlier = 5,
-                         clust_pts_outlier = 4,
+                         strategy = "balanced",   # or "strict" / "inclusive"
                          format = "SpatRaster")
+
+# How stable is the map when records are left out?
+robustness_range(range_tiger, seed = 1)$index
 
 # Plot range
 countries <- terra::vect(

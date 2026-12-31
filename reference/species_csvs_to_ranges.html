@@ -14,7 +14,7 @@ needed by get_range(), and save one range output per species."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@ needed by get_range(), and save one range output per species."><meta property="o
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build Range Maps from Per-Species GBIF Files Saved on Disk</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/gbif_file_workflows.R" class="external-link"><code>R/gbif_file_workflows.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/gbif_file_workflows.R" class="external-link"><code>R/gbif_file_workflows.R</code></a></small>
       <div class="d-none name"><code>species_csvs_to_ranges.Rd</code></div>
     </div>
 
@@ -110,7 +110,12 @@ for minimal occurrence tables.</p></dd>
 
 <dt id="arg-range-save-as">range_save_as<a class="anchor" aria-label="anchor" href="#arg-range-save-as"></a></dt>
 <dd><p><code>"rds"</code>, <code>"gpkg"</code>, or <code>"tif"</code>. File
-format for range outputs.</p></dd>
+format for range outputs. It sets the <code><a href="get_range.html">get_range()</a></code> format when
+<code>format</code> is not given: <code>"tif"</code> saves rasters
+(<code>format = "SpatRaster"</code>), <code>"gpkg"</code> polygons
+(<code>"SpatVector"</code> or <code>"sf"</code>), <code>"rds"</code> either (polygons by
+default); a <code>format</code> that does not fit stops before any species is
+processed.</p></dd>
 
 
 <dt id="arg-deduplicate">deduplicate<a class="anchor" aria-label="anchor" href="#arg-deduplicate"></a></dt>
@@ -128,7 +133,10 @@ collapsed before range inference?</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
-<dd><p>Logical. Should progress messages be printed?</p></dd>
+<dd><p>Logical. Should progress messages be printed?
+In an interactive session, a line <code>running \ 45%</code> shows the share of
+species done; it is erased when done and never shown in scripts or
+reports.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -137,9 +145,11 @@ collapsed before range inference?</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame summarizing the processed files, with one row per range
-and the columns <code>species_key</code>, <code>species_name</code>, <code>n_points</code>,
-<code>occ_file</code>, and <code>range_file</code>.</p>
+    <p>A data frame summarizing the processed files, with one row per
+species file and the columns <code>species_key</code>, <code>species_name</code>,
+<code>n_points</code>, <code>occ_file</code>, <code>range_file</code> (<code>NA</code> when no
+range was saved) and <code>status</code>: <code>"ok"</code>,
+<code>"skipped: no valid coordinates"</code> or <code>"error: &lt;message&gt;"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -147,7 +157,11 @@ and the columns <code>species_key</code>, <code>species_name</code>, <code>n_poi
 <code><a href="split_gbif_by_species.html">split_gbif_by_species()</a></code>. It reads each species file
 sequentially, adds the single-species <code>input_search</code> column expected
 by <code><a href="get_range.html">get_range()</a></code>, and keeps only the coordinate columns needed for
-range construction.</p>
+range construction. The species name is taken from the file name given by
+<code><a href="split_gbif_by_species.html">split_gbif_by_species()</a></code>, so range files carry the same name as the
+split files (the occurrence columns are used only when the file name gives
+none). A species that fails (e.g. <code><a href="get_range.html">get_range()</a></code> stops) is skipped
+with a message and the run continues.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -209,25 +223,20 @@ range construction.</p>
 <span class="r-in"><span>    range_save_as <span class="op">=</span> <span class="st">"rds"</span>,</span></span>
 <span class="r-in"><span>    sep_in <span class="op">=</span> <span class="st">"\t"</span>,</span></span>
 <span class="r-in"><span>    overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
-<span class="r-in"><span>    degrees_outlier <span class="op">=</span> <span class="fl">30</span>,</span></span>
-<span class="r-in"><span>    clust_pts_outlier <span class="op">=</span> <span class="fl">2</span>,</span></span>
-<span class="r-in"><span>    buff_width_point <span class="op">=</span> <span class="fl">1</span>,</span></span>
-<span class="r-in"><span>    buff_incrmt_pts_line <span class="op">=</span> <span class="fl">0.1</span>,</span></span>
-<span class="r-in"><span>    buff_width_polygon <span class="op">=</span> <span class="fl">1</span>,</span></span>
 <span class="r-in"><span>    format <span class="op">=</span> <span class="st">"SpatVector"</span>,</span></span>
 <span class="r-in"><span>    verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span>  <span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span>  <span class="va">range_summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species_name"</span>, <span class="st">"n_points"</span>, <span class="st">"range_file"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">range_summary</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"species_name"</span>, <span class="st">"n_points"</span>, <span class="st">"range_file"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="op">}</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                            species_name n_points</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Hyaena hyaena hyaena (Linnaeus, 1758)       20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      Crocuta crocuta (Erxleben, 1777)       20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                        range_file</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 /tmp/RtmpDIQdh8/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena_hyaena_Linnaeus_1758.rds</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2      /tmp/RtmpDIQdh8/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta_Erxleben_1777.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      species_name n_points</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   Hyaena hyaena       20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Crocuta crocuta       20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                     range_file</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   /tmp/RtmpcfroBu/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena.rds</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 /tmp/RtmpcfroBu/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta.rds</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

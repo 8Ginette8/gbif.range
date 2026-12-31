@@ -12,7 +12,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,9 +42,190 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="2.0.0" id="gbifrange-200">gbif.range 2.0.0<a class="anchor" aria-label="anchor" href="#gbifrange-200"></a></h2>
+<p>Thanks to <a href="https://github.com/hyoved" class="external-link">@hyoved</a> and <a href="https://github.com/ManonGros" class="external-link">@ManonGros</a> for their reports.</p>
+<div class="section level3">
+<h3 id="upgrading-from-2-0-0">Upgrading from 1.9.2<a class="anchor" aria-label="anchor" href="#upgrading-from-2-0-0"></a></h3>
+<ul><li>These calls now stop with a message:
+<ul><li>
+<code>get_gbif(occ_samp = )</code> and <code>get_gbif(should_use_occ_download = )</code>: use <code>method =</code> instead.</li>
+<li>
+<code><a href="../reference/get_range.html">get_range()</a></code> with the removed arguments <code>method</code>, <code>degrees_outlier</code>, <code>clust_pts_outlier</code>, <code>buff_width_point</code>, <code>buff_incrmt_pts_line</code>, <code>buff_width_polygon</code> and <code>dir_temp</code>.</li>
+<li>
+<code><a href="../reference/get_range.html">get_range()</a></code> with arguments given by position after the 3rd (<code>strategy</code> is now 4th). Named arguments work as before.</li>
+</ul></li>
+<li>These defaults give different results:
+<ul><li>
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code>: with more than 10,000 records at a <code>grain</code> of 10 km or more, <code>method = "auto"</code> returns grid cells (columns <code>input_search</code>, <code>decimalLongitude</code>, <code>decimalLatitude</code>, <code>n</code>) instead of records. Scripts that use other columns (e.g. <code>year</code>) need <code>method = "search"</code> or <code>"download"</code>.</li>
+<li>
+<code><a href="../reference/get_range.html">get_range()</a></code> uses the new algorithm (<code>strategy = "balanced"</code> by default).</li>
+<li>
+<code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code> standardizes the layers (<code>standardize = TRUE</code>).</li>
+<li>
+<code><a href="../reference/cv_range.html">cv_range()</a></code> uses <code>nblocks = 6</code> (was 2).</li>
+<li>
+<code><a href="../reference/evaluate_range.html">evaluate_range()</a></code> metrics are corrected (see below).</li>
+<li>
+<code>establishment</code> also keeps <code>"spreading"</code> and <code>"naturalized"</code> records.</li>
+</ul></li>
+<li>rgbif &gt;= 3.9.0 is required.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="retrieval-get_gbif-answering-gbif-issue-2-0-0">Retrieval (<code>get_gbif()</code>), answering GBIF issue <a href="https://github.com/8Ginette8/gbif.range/issues/27" class="external-link">#27</a><a class="anchor" aria-label="anchor" href="#retrieval-get_gbif-answering-gbif-issue-2-0-0"></a></h3>
+<ul><li>New <code>method</code> argument: <code>"auto"</code> (default), <code>"search"</code>, <code>"download"</code> or <code>"grid"</code> (<a href="https://github.com/8Ginette8/gbif.range/issues/27" class="external-link">#27</a>, <a href="https://github.com/ManonGros" class="external-link">@ManonGros</a>).
+<ul><li>
+<code>"auto"</code>, records counted within <code>geo</code>: with <code>grain</code> &gt;= 10 km, search up to 10,000 records and grid above; with <code>grain</code> &lt; 10 km, search up to 80,000 records and download above. The choice is printed and stored in <code>attr(x, "method")</code> (empty outputs included). Without the <code>protolite</code> package, <code>"auto"</code> uses search instead of grid up to 80,000 records, with a message. With <code>has_xy</code> not <code>TRUE</code>, <code>"auto"</code> uses search up to 80,000 records and download above, at any grain.</li>
+<li>
+<code>"search"</code> is capped at 80,000 records, to keep it reasonably fast; above that, use <code>"grid"</code> or <code>"download"</code>. Earlier versions could go past GBIF’s 100,000-record search limit by tiling.</li>
+<li>
+<code>"grid"</code>: one point per occupied ~10 km cell of the GBIF density map, with the record count in column <code>n</code>. Only the taxon, <code>basis</code>, <code>time_period</code> and <code>geo</code> apply; a warning names the record-level filters that were ignored. With <code>time_period</code>, records without a year are left out (GBIF’s year filter), unlike search and download, which keep them. The contributing datasets are kept in <code>attr(x, "datasets")</code>. Needs the <code>protolite</code> package.</li>
+<li>
+<code>"download"</code>: a GBIF download (account needed, checked before any request); the download key and DOI are kept as attributes.</li>
+</ul></li>
+<li>Faster search: windows built from one density map instead of repeated <code>occ_count()</code> calls, two pages in flight (one at a time after an HTTP 429), a failed page retried on its own with back-off (<code>Retry-After</code> respected), no fixed pauses, User-Agent set; <code>ntries</code> also applies to the density-map tiles, and GBIF’s “too many requests” waits are reported only with <code>verbose = TRUE</code>. A request that still fails after <code>ntries</code> attempts gives one warning naming the species, its taxonKey, the attempts and the HTTP cause (<code>error_skip = TRUE</code>), or an error with that text. <em>Lynx lynx</em> (94k records): 19.7 min in 1.9.2, 8.4 min now.</li>
+<li>Name matching is pinned to the GBIF Backbone. rgbif &gt;= 3.9 matches against Catalogue of Life by default, which returned 0 records for direct requests. Backbone synonyms are now included as in rgbif &lt; 3.9 (e.g. 39 instead of 38 records for <em>Ailuropoda melanoleuca</em>).</li>
+<li>
+<code>geo</code>: only its bounding box is used, for every method (unchanged from 1.9.2; now documented). Records outside a polygon are not removed: clip the output if needed.</li>
+<li>
+<code>geo</code> in a projected CRS (e.g. a SpatVector in UTM) is now converted to lon/lat (EPSG:4326) before its bounding box is taken; 1.9.2 used the projected coordinates as if they were degrees. <code>SpatialPolygons</code> / <code>SpatialPolygonsDataFrame</code> inputs are now accepted (1.9.2 rejected them because of misspelled class names).</li>
+<li>
+<code><a href="../reference/get_gbif_count.html">get_gbif_count()</a></code> uses the same name matching and counts as <code><a href="../reference/get_gbif.html">get_gbif()</a></code>.</li>
+<li>
+<code>establishment</code>: GBIF’s values <code>"spreading"</code> and <code>"naturalized"</code> are now accepted and kept by default (free-living populations); 1.9.2 dropped them silently and could not select them. The duplicated <code>"released"</code> was removed from the allowed values.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="citation-get_doi-2-0-0">Citation (<code>get_doi()</code>)<a class="anchor" aria-label="anchor" href="#citation-get_doi-2-0-0"></a></h3>
+<ul><li>One derived-dataset DOI for all methods: grid outputs are cited from <code>attr(x, "datasets")</code>, search and download outputs from <code>datasetKey</code>; outputs of different methods can be mixed (record counts are summed by dataset). With exactly one download among the inputs, the derived dataset links back to its download DOI; with several downloads, their DOIs are added at the end of the description (“… Based on GBIF downloads 10.15468/dl.aaa, 10.15468/dl.bbb.”). Download outputs also keep their own DOI in <code>attr(x, "download_doi")</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="range-maps-get_range-2-0-0">Range maps (<code>get_range()</code>)<a class="anchor" aria-label="anchor" href="#range-maps-get_range-2-0-0"></a></h3>
+<ul><li>New method (breaking): one setting, <code>strategy = "balanced"</code> (default), <code>"strict"</code> or <code>"inclusive"</code>. All distances are in km and scale with the species extent; isolated records are removed by one rule; each occupied ecoregion gets a buffer or a fill set by how many records it holds compared with the species’ density; the whole ecoregion is taken when the distance spans it. Algorithm in <code><a href="../reference/get_range.html">?get_range</a></code> (Details).</li>
+<li>The method of gbif.range &lt; 2.0.0 is removed, with its arguments (<code>degrees_outlier</code>, <code>clust_pts_outlier</code>, <code>buff_width_point</code>, <code>buff_incrmt_pts_line</code>, <code>buff_width_polygon</code>, <code>dir_temp</code>): giving one stops with a message. To reproduce results of earlier versions, install gbif.range 1.9.2: <code>remotes::install_version('gbif.range', '1.9.2')</code>. <code>strategy</code> is now the 4th argument. The internal <code>conv_function()</code> is removed, and <code>mclust</code>, <code>ClusterR</code> and <code>geometry</code> are no longer needed.</li>
+<li>Isolation also removes far clusters: groups of records beyond half the species extent that hold &lt; 1% of the locations and cover &lt; 10 occupied cells (e.g. zoo records of the tiger in Brazil and Europe, which shielded each other). IUCN test on 857 species: TSS +0.001 for each strategy; 4-8% of species change.</li>
+<li>Two manual overrides (in <code><a href="../reference/get_range.html">?get_range</a></code>, Details): <code>buffer</code> (one distance in km for every ecoregion, no fill) and <code>outliers = TRUE</code> (keep isolated records; default <code>FALSE</code> removes them, like <code>duplicates</code>, <code>absences</code> and <code>centroids</code> in <code><a href="../reference/get_gbif.html">get_gbif()</a></code>, where <code>TRUE</code> means keep).</li>
+<li>Works from one record on (1.9.2 stopped below 6 records with the defaults); records outside every ecoregion are set aside first and reported.</li>
+<li>Printing a <code>getRange</code> object (typing its name) shows a short summary (species and strategy, locations used / outside / isolated, ecoregions and output type) instead of every record; the fields are unchanged.</li>
+<li>New <code>diagnostics</code> field in the output, a short summary of what was done: strategy, extent, number of locations, of locations outside the ecoregions and of isolated ones removed, and per occupied ecoregion the locations, the distance used (<code>buffer_km</code>) and the type (<code>"buffer"</code>, <code>"fill"</code> or <code>"whole"</code>); <code>coast_cut_km2</code> and <code>elevation</code> only when used.</li>
+<li>Only the invalid geometries of the ecoregions holding records are repaired, and ecoregions are merged by name (the layer is used as given).</li>
+<li>Marine ranges with <code>eco_hd_marine</code> are built on its polygons not clipped to the coast (records on the shore are kept) and cut with its coast-clipped polygons (no land); <code>read_ecoreg("eco_hd_marine")</code> provides both and <code><a href="../reference/get_range.html">get_range()</a></code> does this automatically.</li>
+<li>New optional elevation / depth filter, <code>elevation</code> (off by default): <code>TRUE</code> uses ETOPO 2022 (land elevation and ocean depth, ~2 km) from <code>read_env("elevation")</code>; a user <code>SpatRaster</code> (lon/lat, m) also works. The range is clipped to the DEM cells within the records’ band: 0.5-99.5% quantiles of the elevations of the unique locations kept for the range (inside the ecoregions, not removed as isolated) +/- 100 m (min-max below 20 locations; no filter below 3). The band and the area removed are kept in <code>diagnostics$elevation</code>.</li>
+<li>
+<code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/robustness_range.html">robustness_range()</a></code> refit with the stored arguments (strategy, overrides, elevation filter).</li>
+<li>Records inside an ecoregion polygon without a name (<code>NA</code> or <code>""</code> in <code>ecoreg_name</code>, e.g. the pelagic provinces of <code>eco_hd_marine</code> at the <code>"ECOREGION"</code> level) are kept: each such polygon is its own ecoregion, named <code>"unnamed_&lt;row&gt;"</code>, with a message (before, they were dropped as if outside every ecoregion).</li>
+<li>Coordinates are checked: text stops with a clear error; <code>NA</code>, infinite and out-of-range values (beyond +/-180 / +/-90) are removed and counted in a message (not counted as outside the ecoregions).</li>
+<li>An <code>ecoreg</code> layer (and its coast-clipped polygons) in another coordinate system is projected to longitude / latitude; a layer without one is taken as longitude / latitude when its coordinates fit, otherwise it stops.</li>
+<li>
+<code>res</code> must be above 0 and at most 1 (a negative value crashed R); the help says the grid has a whole number of cells per degree (0.3 gives 0.333).</li>
+<li>
+<code>format = "SpatRaster"</code> never returns an empty raster: a range smaller than one cell keeps the cells it touches (with a message).</li>
+<li>A non-text <code>strategy</code> (old call by position, e.g. <code>get_range(occ, eco, "ECO_NAME", 5, 4)</code>) stops with a clear message.</li>
+<li>A user elevation raster whose extent does not cover the whole range gives one warning (the range outside it is removed, as before); not for <code>elevation = TRUE</code>, and not repeated in <code><a href="../reference/cv_range.html">cv_range()</a></code> folds.</li>
+<li>
+<code>elevation = FALSE</code> is the same as <code>NULL</code> (no filter), also in the stored <code>init.args</code>.</li>
+<li>The progress message counts the occupied ecoregions by the same three types as <code>diagnostics$ecoregions</code> (buffer, fill, whole), each once.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="evaluation-cv_range-robustness_range-2-0-0">Evaluation (<code>cv_range()</code>, <code>robustness_range()</code>)<a class="anchor" aria-label="anchor" href="#evaluation-cv_range-robustness_range-2-0-0"></a></h3>
+<ul><li>
+<code><a href="../reference/cv_range.html">cv_range()</a></code> uses a jackknife below 25 unique locations (or with <code>cv = "jackknife"</code>): each location is left out in turn and checked against the range rebuilt without it; the mean is the jackknife sensitivity. This also fixes the failure with few records (folds without presences in 1.9.2).</li>
+<li>
+<code><a href="../reference/cv_range.html">cv_range()</a></code> gains <code>seed</code> (repeatable folds; the global random state is restored) and stores the strategy used in <code>attr(x, "cv")</code>.</li>
+<li>
+<code><a href="../reference/cv_range.html">cv_range()</a></code>: default <code>nblocks = 6</code> (30 spatial blocks with 5 folds; 10 in 1.9.2). The block-CV verdict depends mainly on the number of blocks: few large blocks test reaching populations without records (which penalises <code>strategy = "strict"</code> by design), many small blocks approach random CV (3 Australian species, strict: held-out sensitivity 0.32-0.62 with 10 blocks, 0.60-0.74 with 30, 0.81-0.87 with 50). <code><a href="../reference/robustness_range.html">robustness_range()</a></code> and the jackknife are the main checks.</li>
+<li>New <code><a href="../reference/robustness_range.html">robustness_range()</a></code>: rebuilds the map <code>nfolds</code> times (default 5 random folds over unique locations; <code>cv = "block-cv"</code> for spatial blocks, <code>nblocks = 6</code> as in <code><a href="../reference/cv_range.html">cv_range()</a></code>), and returns the robustness index (area in all rebuilt maps / area in at least one) and the frequency map. In tests on IUCN species, the robustness index (25 records or more) and the jackknife (fewer) tracked agreement with independent maps best; random cross-validation scores did not.</li>
+<li>Spatial blocks (<code>cv = "block-cv"</code>, <code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/robustness_range.html">robustness_range()</a></code>) hold at least 4 unique locations each: with fewer than <code>4 * nfolds * nblocks</code> locations, <code>floor(locations / 4)</code> blocks are used (at least <code>nfolds</code>), with a message. This fixes <code><a href="../reference/cv_range.html">cv_range()</a></code> stopping in <code><a href="https://rdrr.io/pkg/cluster/man/clara.html" class="external-link">cluster::clara()</a></code> with 25-30 records, and <code><a href="../reference/robustness_range.html">robustness_range()</a></code> no longer stops below 120 locations. <code>nfolds</code> must be a whole number of 2 or more.</li>
+<li>Refits of a range without its ecoregion layer (or its elevation raster), e.g. read from an <code>.rds</code> file, stop with a message pointing to <code>read_range_rds(file, ecoreg = , elevation = )</code> (it was a terra error).</li>
+<li>Block folds are found ~8x faster (<code><a href="../reference/make_blocks.html">make_blocks()</a></code>: the search over the last 6 clusters no longer calls <code><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">stats::aggregate()</a></code>); folds are identical.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="environmental-layers-and-custom-ecoregions-2-0-0">Environmental layers and custom ecoregions<a class="anchor" aria-label="anchor" href="#environmental-layers-and-custom-ecoregions-2-0-0"></a></h3>
+<ul><li>New <code><a href="../reference/read_env.html">read_env()</a></code> and <code>env_list</code>: ready-made global layers for <code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code> at ~5 km (climate: mean annual temperature, annual precipitation, temperature and precipitation seasonality, CHELSA V2.1; soil: pH and sand 0-60 cm, SoilGrids 2.0; natural vegetation fAPAR; Human Footprint 2024), plus ETOPO 2022 elevation and ocean depth at ~2 km for the elevation filter. Files (3 to 11 MB; elevation ~210 MB) are downloaded from the GitHub release <code>env-layers-v1.0</code> into the ecoregion save folder (with the default <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>, for the R session only, as the download message says); <code>extent</code> crops to a bounding box, also from objects in another projection, and is checked before any download; values are returned in real units. Returns <code>NULL</code> with a message when the download fails.</li>
+<li>
+<code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code> now standardizes each layer (mean 0, SD 1) before clustering (<code>standardize = TRUE</code>). Behaviour change: in 1.9.2 raw values were clustered, so layers with large values (e.g. precipitation in mm) dominated (Australia, 20 classes: variation in temperature explained 0.36 -&gt; 0.95, precipitation 0.99 -&gt; 0.91). Use <code>standardize = FALSE</code> for the 1.9.2 behaviour.</li>
+<li>
+<code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code> with a projected <code>env</code> (not longitude / latitude) returns its polygons in longitude / latitude (EPSG:4326), so <code><a href="../reference/get_range.html">get_range()</a></code> can use them (before, <code><a href="../reference/get_range.html">get_range()</a></code> stopped with “No occurrences within ecoregions”); the <code>"SpatRaster"</code> output keeps the projection and its layer is named <code>"EcoRegion"</code> (it took the first input layer’s name). Lon/lat inputs give the same polygons as before.</li>
+<li>
+<code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code> checks <code>standardize</code> (e.g. <code>"yes"</code> or <code>NA</code> meant <code>FALSE</code>), and, when <code>path</code> is given, stops before clustering if <code>name</code> is empty (it wrote a hidden <code>.shp</code>) or the folder does not exist; error messages name <code>env</code> and <code>nclass</code> (they said <code>ras</code> and <code>nclust</code>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="ecoregion-layers-2-0-0">Ecoregion layers<a class="anchor" aria-label="anchor" href="#ecoregion-layers-2-0-0"></a></h3>
+<ul><li>
+<code>read_ecoreg("eco_hd_marine")</code> works: the layer unzips into nested folders and holds two shapefiles, so 1.9.2 found none, downloaded the layer again on every call and returned <code>NULL</code>. Shapefiles in sub-folders are now found for every layer.</li>
+<li>
+<code>eco_hd_marine</code> (marine ecoregions and pelagic provinces) is the recommended marine layer. <code><a href="../reference/read_ecoreg.html">read_ecoreg()</a></code> returns its polygons not clipped to the coast, with the coast-clipped ones in <code>attr(x, "coast_clipped")</code> (new <code>shp</code> and <code>coast</code> fields of <code>ecoreg_list</code>); <code><a href="../reference/get_range.html">get_range()</a></code> builds on the first and cuts with the second, and warns when a layer with the <code>eco_hd_marine</code> fields comes without the coast-clipped polygons. Test on 160 marine species (IUCN maps, balanced): 0.2% of locations outside the layer vs 15% with the coast-clipped polygons alone; TSS 0.36 -&gt; 0.41. <code>eco_marine</code> (coastal ecoregions only, no open ocean) remains available.</li>
+<li>
+<code><a href="../reference/read_ecoreg.html">?read_ecoreg</a></code> lists the levels of each layer; <code>eco_hd_marine</code> uses <code>"PROVINC"</code> (not <code>"PROVINCE"</code>), and its <code>"ECOREGION"</code> is empty for pelagic provinces.</li>
+<li>Layers are returned as published (no geometry repair).</li>
+<li>
+<code><a href="../reference/get_ecoreg.html">get_ecoreg()</a></code> allows downloads up to 20 minutes (R’s default timeout is 60 s; <code>eco_hd_marine</code> is ~180 MB), as <code><a href="../reference/read_env.html">read_env()</a></code> does.</li>
+<li>
+<code><a href="../reference/read_ecoreg.html">read_ecoreg()</a></code> checks <code>format</code> (<code>"SpatVector"</code> or <code>"sf"</code>) before any download.</li>
+<li>
+<code><a href="../reference/get_ecoreg.html">get_ecoreg()</a></code>: a damaged or non-zip download gives a message, is removed with anything it partly unpacked (existing files are kept), and <code><a href="../reference/read_ecoreg.html">read_ecoreg()</a></code> then returns <code>NULL</code> as for a failed download; a wrong layer name gives one message listing the available layers (it was repeated once per layer).</li>
+<li>
+<code><a href="../reference/species_csvs_to_ranges.html">species_csvs_to_ranges()</a></code> with a built-in layer name that can’t be downloaded stops once, before the species loop and before any existing output is removed (it gave an <code>"error"</code> row for every species).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="other-changes-2-0-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-2-0-0"></a></h3>
+<ul><li>Console messages are shorter and plainer, with no empty lines. In an interactive session with <code>verbose = TRUE</code>, long steps show one line, <code>running \ 45%</code>, with the share done (records or map tiles in <code><a href="../reference/get_gbif.html">get_gbif()</a></code>, ecoregions in <code><a href="../reference/get_range.html">get_range()</a></code>, folds or maps in <code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/robustness_range.html">robustness_range()</a></code>, species in <code><a href="../reference/evaluate_range.html">evaluate_range()</a></code> and <code><a href="../reference/species_csvs_to_ranges.html">species_csvs_to_ranges()</a></code>). It is erased when done and never shown in scripts or reports. <code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/robustness_range.html">robustness_range()</a></code> no longer print <code>...fold1...fold2</code>, <code>...location1</code> or <code>...map1</code>.</li>
+<li>
+<code>obs_filter(threshold = )</code> counts records from column <code>n</code> for grid outputs.</li>
+<li>
+<code><a href="../reference/species_csvs_to_ranges.html">species_csvs_to_ranges()</a></code> stops at once when given a <code><a href="../reference/get_range.html">get_range()</a></code> argument removed in 2.0.0 (before, every species failed with that error after the run). <code>range_save_as</code> now sets the format: <code>"tif"</code> uses <code>format = "SpatRaster"</code> when no <code>format</code> is given, and a <code>format</code> that does not fit the file type (raster to <code>"gpkg"</code>, polygons to <code>"tif"</code>) stops at once instead of failing for every species. Its <code>.rds</code> range files also keep <code><a href="../reference/get_range.html">get_range()</a></code>’s <code>diagnostics</code> (restored by <code><a href="../reference/read_range_rds.html">read_range_rds()</a></code>; <code>NULL</code> for older files) and leave out an <code>elevation</code> <code>SpatRaster</code> (it cannot be saved, like <code>ecoreg</code>). New <code>read_range_rds(file, ecoreg = , elevation = )</code> arguments put these layers back, so the result goes straight to <code><a href="../reference/cv_range.html">cv_range()</a></code> or <code><a href="../reference/robustness_range.html">robustness_range()</a></code>; a note names a layer that was not saved and not given.</li>
+<li>New dependencies: <code>curl</code>, <code>jsonlite</code> (Imports); <code>protolite</code>, and <code>callr</code>, <code>httpuv</code>, <code>withr</code> for the tests (Suggests). <code>rgbif</code> (&gt;= 3.9.0) is now required.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="removed-arguments-2-0-0">Removed arguments<a class="anchor" aria-label="anchor" href="#removed-arguments-2-0-0"></a></h3>
+<ul><li>
+<code>occ_samp</code> is removed (it kept the first records of each tile, not a sample): giving it stops with a message. Use <code>method = "grid"</code> for species with many records.</li>
+<li>
+<code>should_use_occ_download</code> is removed: giving it stops with a message. Use <code>method = "download"</code> instead of <code>TRUE</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-2-0-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-0-0"></a></h3>
+<ul><li>
+<code><a href="../reference/get_status.html">get_status()</a></code>: when the input was not found as is, every letter <code>x</code> of the returned names became the hybrid sign (<code>"Salix alba"</code> -&gt; <code>"Sali×alba"</code>); only a stand-alone <code>x</code> / <code>×</code> counts now, and only for matching (the returned names are not changed). An empty IUCN answer gives <code>"NOT_FOUND"</code> (without a warning) and <code>level = "all"</code> without related names gives no <code>RELATED</code> rows (both stopped with an error). Synonym and children lists are no longer cut at 100 names (<code>limit = 1000</code>), and rgbif’s “out-of-date GBIF Backbone” warning (rgbif 3.9.0) is no longer repeated at each request.</li>
+<li>Name matching is shared by <code><a href="../reference/get_gbif.html">get_gbif()</a></code>, <code><a href="../reference/get_gbif_count.html">get_gbif_count()</a></code> and <code><a href="../reference/get_status.html">get_status()</a></code>, so they choose the same name: with an accepted name and a synonym in different families, the accepted one is used, with a message (<code><a href="../reference/get_status.html">get_status()</a></code> returned no match). A failed name request (e.g. no connection) gives a message and the empty output instead of an error (<code>get_gbif(error_skip = FALSE)</code> still stops). Giving several names in <code>sp_name</code> stops with “Give one species name at a time”.</li>
+<li>Name matching: <code>rank</code>, <code>phylum</code>, <code>class</code>, <code>order</code> and <code>family</code> were ignored for ambiguous names (also in 1.9.2), because GBIF then returns a first row with matchType <code>"NONE"</code> before the candidates; they are now applied (e.g. <code>family = "Salicaceae"</code> gives <em>Salix alba</em> L.). When several accepted species share the name (in different families, or in the same family), nothing is chosen: the output is empty, with one message saying which families or names to choose from.</li>
+<li>
+<code><a href="../reference/make_tiles.html">make_tiles()</a></code>: a projected <code>geo</code> is converted to longitude / latitude (it gave tiles in metres); <code>ntiles</code> below 1 stops; the help says it is rounded down to a square number (20 gives 16).</li>
+<li>
+<code><a href="../reference/make_blocks.html">make_blocks()</a></code>: clear errors when <code>nblocks</code> is below <code>nfolds</code> (fewer folds were made silently) or there are too few points (“10 blocks need at least 40 points, you have 30”); the grid search no longer prints “… function evaluations required” (also from <code>cv_range(verbose = FALSE)</code>).</li>
+<li>
+<code>absences = TRUE</code> never returned absences (rgbif’s search default is <code>occurrenceStatus = PRESENT</code>).</li>
+<li>Window discovery with <code>occ_count()</code> (the fallback when the density map can’t be used): valid windows could be silently dropped when a split failed (a <code>NULL</code> removal applied to the wrong list, 1.9.2 line 701), and one failed tile count stopped the whole retrieval (<code><a href="https://rdrr.io/r/base/try.html" class="external-link">try()</a></code> inside <code>vapply(numeric(1))</code>); a failed count now counts as 0.</li>
+<li>
+<code>has_xy = FALSE</code> (or <code>NULL</code> without <code>geo</code>) with more than 10,000 records returned no records without coordinates: the query was split by area, and such records lie in no area. The query is no longer split in that case.</li>
+<li>A worldwide <code>occ_download()</code> failed (empty geometry predicate) (<a href="https://github.com/8Ginette8/gbif.range/issues/30" class="external-link">#30</a>, <a href="https://github.com/hyoved" class="external-link">@hyoved</a>).</li>
+<li>
+<code>establishment</code> did nothing for downloads: GBIF’s download format (SIMPLE_CSV) has no <code>degreeOfEstablishment</code> column, so every record was kept, including captive or cultivated ones. The filter is now applied by GBIF in the download request (selected values or no value, as for search); the filter log shows 0 at the establishment step for downloads. <code>acceptedScientificName</code>, <code>acceptedTaxonKey</code>, <code>country</code> and <code>taxonomicStatus</code> are also not in that format and are <code>NA</code> for downloads (now documented).</li>
+<li>
+<code><a href="../reference/species_csvs_to_ranges.html">species_csvs_to_ranges()</a></code>: one species that fails (e.g. <code><a href="../reference/get_range.html">get_range()</a></code> stops because no record lies within the ecoregions) no longer stops the run: it is skipped with a message and listed in the summary with <code>range_file = NA</code>. New summary column <code>status</code>: <code>"ok"</code>, <code>"skipped: no valid coordinates"</code> or <code>"error: &lt;message&gt;"</code>. Species without valid coordinates (missing, non-numeric or out of range) are now listed too (they stopped the run with an error before) (<a href="https://github.com/8Ginette8/gbif.range/issues/31" class="external-link">#31</a>, <a href="https://github.com/8Ginette8/gbif.range/issues/29" class="external-link">#29</a>, <a href="https://github.com/hyoved" class="external-link">@hyoved</a>).</li>
+<li>
+<code><a href="../reference/species_csvs_to_ranges.html">species_csvs_to_ranges()</a></code>: range files and the summary take the species name of the split files (<code>..._Crocuta_crocuta.rds</code>, not <code>..._Crocuta_crocuta_Erxleben_1777.rds</code>) (<a href="https://github.com/8Ginette8/gbif.range/issues/29" class="external-link">#29</a>).</li>
+<li>
+<code><a href="../reference/obs_filter.html">obs_filter()</a></code>: records outside <code>grid</code> gave one row with <code>NaN</code> coordinates per species; they are now dropped, with a message giving their number (<a href="https://github.com/8Ginette8/gbif.range/issues/29" class="external-link">#29</a>).</li>
+<li>
+<code><a href="../reference/evaluate_range.html">evaluate_range()</a></code> (<a href="https://github.com/8Ginette8/gbif.range/issues/28" class="external-link">#28</a>):
+<ul><li>Maps with different extents: the no-data mask of the validation map was applied on a different grid, so the metrics could be wrong (TSS could change sign). The mask is now built after the maps are aligned.</li>
+<li>Continuous validation maps (e.g. SDM suitability) counted only cells equal to 1 as presences, so they were evaluated as all absent, without warning. New argument <code>threshold</code> (default 0.5): validation cells &gt;= <code>threshold</code> are presences, for binary and continuous maps alike (0/1 maps unchanged); values outside [0, 1] stop with a message.</li>
+<li>File names were matched as substrings (<code>"Plantago_alpina"</code> also matched <code>"Plantago_alpina_minor.tif"</code>, giving a cryptic error); they are now matched exactly.</li>
+<li>Empty (<code>NA</code>) cells of the validation data are not evaluated, so presence-only validation data need a <code>mask</code> to define absences. Without absences, Spec and TSS are <code>NaN</code>, now with a warning per species.</li>
+<li>Packaged example data: the tiger validation map (<code>inst/extdata/SDM/Panthera_tigris.tif</code>) was presence-only (1/<code>NA</code>), unlike the 11 other species (0/1); its earlier TSS came only from the misaligned mask. It is now 0/1 on land and <code>NA</code> at sea: a 1° cell whose centre lies at sea (outside <code>world_countries.shp</code>) is not evaluated, whatever its value; other land cells are 1 where the tiger is present and 0 elsewhere in the map’s extent.</li>
+<li>A validation map in another coordinate system was cropped to the range map’s extent when projected, so validation presences beyond it were lost (made-up case: Sen 1.00 instead of 0.25). It is now projected whole onto the range map’s grid (the 12 packaged species give the same results).</li>
+<li>
+<code>valData_type = "SHP"</code> with a <code>mask</code> stopped; the shapefile is now rasterized on the mask grid.</li>
+<li>Names: the <code>"range_speciesKey_&lt;key&gt;_"</code> prefix of <code>species_csvs_to_ranges(range_save_as = "tif")</code> files is ignored, and <code>"_"</code> and spaces count as the same (<code>"Genus species"</code> in shapefiles matches <code>"Genus_species.tif"</code>); still exact otherwise. Two files giving the same name, no validation data, or no name in common stop with a clear message (it was “arguments imply differing number of rows”).</li>
+<li>With a <code>mask</code>, <code>NA</code> cells of continuous validation maps were absences while those of 0/1 maps were not evaluated: now none are evaluated, except in presence-only maps, where <code>NA</code> inside the mask is an absence.</li>
+<li>
+<code>print_map = TRUE</code> writes the maps also with <code>verbose = FALSE</code>, and shapefiles are read quietly then; the match message counts the validation species (“x% (n of m) of the validation species have a range map”).</li>
+</ul></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.9.2" id="gbifrange-192">gbif.range 1.9.2<a class="anchor" aria-label="anchor" href="#gbifrange-192"></a></h2><p class="text-muted">CRAN release: 2026-09-03</p>
 <ul><li>Updated Readme &amp; Description</li>

@@ -64,57 +64,57 @@ eco_terra <- read_ecoreg(ecoreg_name = "eco_terra", save_dir = tempdir())
 obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> 
-#> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Ailuropoda melanoleuca...
+#> 70 records downloaded in 1.6 s
+#> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       7        62
-#>       Duplicated records      13        49
-#>          Absence records       0        49
-#>          Basis selection       8        41
-#>  Establishment selection       0        41
-#>               Time frame       0        41
-#>        Identical records       0        41
-#>         Raster centroids       0        41
-#> 
-#> Initial records         : 69
+#>          Grain filtering       7        63
+#>       Duplicated records      13        50
+#>          Absence records       0        50
+#>          Basis selection       8        42
+#>  Establishment selection       0        42
+#>               Time frame       0        42
+#>        Identical records       0        42
+#>         Raster centroids       0        42
+#> Initial records         : 70
 #> Total removed           : 28
-#> Final records (XY)      : 41
+#> Final records (XY)      : 42
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
 # Guard against an unavailable remote source
 if (gbif_have(eco_terra, obs_am)) {
 
+# Undated records are kept by get_gbif() by default; for the panda they are
+# doubtful (old or misplaced), so leave them out here
+obs_am <- obs_am[!is.na(obs_am$year), ]
+
 # Range map: one polygon per occupied ecoregion
 rng <- get_range(occ_coord = obs_am, ecoreg = eco_terra,
                  ecoreg_name = "ECO_NAME")
-nrow(rng$rangeOutput)
-sum(terra::expanse(rng$rangeOutput, unit = "km"))
+print(nrow(rng$rangeOutput))
+print(sum(terra::expanse(rng$rangeOutput, unit = "km")))
 
 # Dissolve into a single polygon. The area is unchanged, which shows the
 # ecoregion polygons did not overlap.
 merged <- merge_range(rng)
-nrow(merged)
-sum(terra::expanse(merged, unit = "km"))
+print(nrow(merged))
+print(sum(terra::expanse(merged, unit = "km")))
 
 }
 #> ## Start of computation for species: Ailuropoda melanoleuca ###
-#> 10 outlier's from 41 | proportion from total points: 24%
-#> ecoregion 1 of 5: Daba Mountains Evergreen Forests
-#> ecoregion 2 of 5: Qin Ling Mountains Deciduous Forests
-#> ecoregion 3 of 5: Qionglai-Minshan Conifer Forests
-#> ecoregion 4 of 5: South China-Vietnam Subtropical Evergreen Forests
-#> ecoregion 5 of 5: Southeast Tibet Shrublands And Meadows
+#> 29 locations; 1 outside the ecoregions; 2 isolated (removed); extent 757 km
+#> 4 occupied ecoregion(s): buffer = 3, fill = 1
 #> ## End of computation for species: Ailuropoda melanoleuca ###
-#> [1] 807634.4
+#> [1] 4
+#> [1] 436759.5
+#> [1] 1
+#> [1] 436759.5
 # }
 ```

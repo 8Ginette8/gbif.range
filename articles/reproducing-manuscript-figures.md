@@ -10,6 +10,12 @@ generated from the functions of this package. All chunks are set to
 the bundled example data — the figures shown below are cached, static
 images.
 
+These figures were made with gbif.range 1.9.x. gbif.range 2.0.0 replaced
+the range method, so running this code with 2.0.0 gives different maps
+and scores (the cross-validation below keeps the 10 spatial blocks of
+the manuscript with `nblocks = 2`). To reproduce the figures exactly,
+install that version: `remotes::install_version("gbif.range", "1.9.2")`.
+
 Note that basemaps here use a low-resolution world map bundled with the
 package, rather than the `rnaturalearth::ne_countries(scale = 10)` HD
 dataset used in the manuscript, so coastline detail and ecoregion colors

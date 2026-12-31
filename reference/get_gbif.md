@@ -4,8 +4,13 @@ Downloads occurrence records from GBIF for a focal taxon, resolving the
 input name against the GBIF backbone taxonomy and querying by accepted
 taxon key — thereby capturing records linked to synonyms and
 infra-specific taxa (subspecies, varieties) in the same way as the GBIF
-website. Large requests are automatically split into spatial tiles, and
-a series of post-download filters can be applied to clean records for
+website. Four retrieval methods are available: `method = "search"`
+(occurrence search, up to 80,000 records, no GBIF account needed),
+`method = "download"` (any number of records; needs a GBIF account and
+returns a citable DOI), `method = "grid"` (one point per occupied ~10 km
+cell, for very large queries at coarse grain), and `method = "auto"`
+(default), which picks one of these from the number of records and the
+study `grain`. A series of filters can be applied to clean records for
 spatial analyses and range mapping.
 
 ## Usage
@@ -29,7 +34,7 @@ get_gbif(
   basis = c("OBSERVATION", "HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OCCURRENCE",
     "MATERIAL_CITATION", "MATERIAL_SAMPLE", "LITERATURE"),
   establishment = c("native", "casual", "released", "reproducing", "established",
-    "colonising", "invasive", "widespreadInvasive"),
+    "colonising", "invasive", "widespreadInvasive", "spreading", "naturalized"),
   add_infos = NULL,
   time_period = c(1000, 3000),
   identic_xy = FALSE,
@@ -37,12 +42,13 @@ get_gbif(
   centroids = FALSE,
   ntries = 10,
   error_skip = TRUE,
-  occ_samp = 10000,
-  should_use_occ_download = FALSE,
+  occ_samp = NULL,
+  should_use_occ_download = NULL,
   occ_download_user = NULL,
   occ_download_pwd = NULL,
   occ_download_email = NULL,
   verbose = TRUE,
+  method = c("auto", "search", "download", "grid"),
   ...
 )
 ```
@@ -96,9 +102,14 @@ get_gbif(
 - geo:
 
   Spatial object. Used to restrict the query extent. Accepted classes
-  are `Extent`, `SpatExtent`, `SpatialPolygon`,
-  `SpatialPolygonDataFrame`, `SpatVector`, and `sf`. The default `NULL`
-  queries the whole globe.
+  are `Extent`, `SpatExtent`, `SpatialPolygons`,
+  `SpatialPolygonsDataFrame`, `SpatVector`, and `sf`. The default `NULL`
+  queries the whole globe. Only the bounding box of `geo` is used, for
+  every method (as in earlier versions): records are counted and
+  retrieved within the box, and records outside a polygon are not
+  removed. To keep only records inside a polygon, clip the output
+  yourself, e.g. with
+  [`terra::is.related()`](https://rspatial.github.io/terra/reference/relate.html).
 
 - has_xy:
 
@@ -179,40 +190,45 @@ get_gbif(
 
 - error_skip:
 
-  Logical. If `TRUE`, return an empty result when all download attempts
-  fail.
+  Logical. If `TRUE`, return an empty result with a warning (shown
+  whatever `verbose`) when a GBIF request still fails after `ntries`
+  attempts. If `FALSE`, stop with the same message.
 
 - occ_samp:
 
-  Numeric. Maximum number of GBIF occurrences sampled per geographic
-  tile. Default is `10000`.
+  Removed in 2.0.0 (it kept the first records of each tile, not a random
+  sample). Giving it stops with a message; use `method = "grid"` for
+  species with many records.
 
 - should_use_occ_download:
 
-  Logical. If `TRUE`, use
-  [`rgbif::occ_download()`](https://docs.ropensci.org/rgbif/reference/occ_download.html)
-  instead of
-  [`rgbif::occ_search()`](https://docs.ropensci.org/rgbif/reference/occ_search.html).
-  This requires GBIF credentials. Default is `FALSE`.
+  Removed in 2.0.0. Giving it stops with a message; use
+  `method = "download"` instead of `TRUE`.
 
 - occ_download_user:
 
-  Character. GBIF username. Required if
-  `should_use_occ_download = TRUE`.
+  Character. GBIF username, needed when the method is `"download"`. If
+  `NULL`, the environment variable `GBIF_USER` is used.
 
 - occ_download_pwd:
 
-  Character. GBIF password. Required if
-  `should_use_occ_download = TRUE`.
+  Character. GBIF password (or `GBIF_PWD`).
 
 - occ_download_email:
 
-  Character. GBIF email address. Required if
-  `should_use_occ_download = TRUE`.
+  Character. GBIF email address (or `GBIF_EMAIL`).
 
 - verbose:
 
-  Logical. Should progress messages be printed? Default is `TRUE`.
+  Logical. Should progress messages be printed? Default is `TRUE`. In an
+  interactive session, a line `running \ 45%` shows the share of records
+  received (search) or of map tiles received (grid); it is erased when
+  done and never shown in scripts or reports.
+
+- method:
+
+  Character. Retrieval method: `"auto"` (default), `"search"`,
+  `"download"` or `"grid"`. See **Methods**.
 
 - ...:
 
@@ -222,10 +238,11 @@ get_gbif(
 ## Value
 
 A `getGBIF` object (a data.frame subclass) containing the requested
-occurrence data. The object may also carry the attributes `filter_log`,
-which records how many rows were removed at each filtering step, and
-`no_xy`, which stores records without coordinates when they are
-requested.
+occurrence data (for `"grid"`: `input_search`, `decimalLongitude`,
+`decimalLatitude` and `n`). Attributes: `method` (the method used),
+`filter_log` (rows removed at each filtering step), `no_xy` (records
+without coordinates), `datasets` (grid: contributing datasets and their
+record counts), `download_key` and `download_doi` (download).
 
 Taxonomic harmonization is reflected in the output columns rather than
 by replacing all names with a single accepted label. In particular,
@@ -276,13 +293,18 @@ broader range estimations.
 
 **establishment**: available `degreeOfEstablishment` values are
 `"native"`, `"casual"`, `"released"`, `"reproducing"`, `"established"`,
-`"colonising"`, `"invasive"`, `"widespreadInvasive"`, `"managed"`,
-`"captive"`, `"cultivated"`, `"unestablished"`, and `"failing"`. The
-default keeps native and broadly established records; records with no
+`"colonising"`, `"invasive"`, `"widespreadInvasive"`, `"spreading"`,
+`"naturalized"`, `"managed"`, `"captive"`, `"cultivated"`,
+`"unestablished"`, and `"failing"`. The default keeps native and
+free-living (casual to naturalized) records; records with no
 `degreeOfEstablishment` information are always kept regardless of the
 selected values. See
 ([here](https://dwc.tdwg.org/list/#dwc_degreeOfEstablishment)) for a
-description of each category.
+description of each category. With `method = "download"`, this filter is
+applied by GBIF in the download request (same rule: selected values or
+no value), because the download format has no `degreeOfEstablishment`
+column; the `filter_log` therefore shows 0 records removed at the
+establishment step.
 
 **add_infos**: the default output always includes `"taxonKey"`,
 `"scientificName"`, `"acceptedTaxonKey"`, `"acceptedScientificName"`,
@@ -292,12 +314,64 @@ description of each category.
 `"publishingOrgKey"`, `"taxonomicStatus"`, `"taxonRank"`, and
 `"degreeOfEstablishment"`. Any additional field name accepted by the
 GBIF occurrence API can be requested via `add_infos`; see the full list
-([here](https://www.gbif.org/developer/occurrence)).
+([here](https://www.gbif.org/developer/occurrence)). With
+`method = "download"`, `"acceptedScientificName"`, `"acceptedTaxonKey"`,
+`"country"`, `"taxonomicStatus"` and `"degreeOfEstablishment"` are `NA`:
+GBIF's download format (SIMPLE_CSV) does not include them. The same
+holds for any `add_infos` field that SIMPLE_CSV does not include (e.g.
+`"habitat"`).
 
-If the requested extent contains many records, the query is fragmented
-into spatial tiles so that individual API calls remain manageable. Tiles
-are refined until each contains fewer than 10,000 records, which is
-faster and more robust than relying on a single large request.
+**Methods**:
+
+- `"search"`: records from the GBIF occurrence search API. Above 10,000
+  records, the query is split into spatial windows of at most 10,000
+  records each, built from the species' GBIF density map (one request).
+  The map only counts records with coordinates and without geospatial
+  issues, so it is used only with the defaults `has_xy = TRUE` and
+  `spatial_issue = FALSE` and when protolite is installed; otherwise the
+  windows are found with repeated `occ_count()` calls, as in earlier
+  versions (slower). With `has_xy` not `TRUE` the query is not split
+  (records without coordinates lie in no window) and is paged whole,
+  which is slower for many records. Two pages are requested at a time,
+  and one at a time after GBIF answers "too many requests". Search is
+  limited to 80,000 records, to keep it reasonably fast: above that, use
+  `"grid"` or `"download"`. All filters apply.
+
+- `"download"`: one GBIF download
+  ([`rgbif::occ_download()`](https://docs.ropensci.org/rgbif/reference/occ_download.html)).
+  Needs a GBIF account; the download key and DOI are kept as attributes
+  and returned by
+  [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md).
+  All filters apply.
+
+- `"grid"`: one point per occupied ~10 km cell of the GBIF density map
+  (zoom 3), with the number of records in column `n`. Only the taxon,
+  `basis`, `time_period` and `geo` are applied (by GBIF; with
+  `time_period`, records without a year are left out, unlike `"search"`
+  and `"download"`, which keep them); record-level filters (e.g.
+  `duplicates`, `centroids`, coordinate uncertainty) cannot apply, and a
+  warning names those changed from their default. Contributing datasets
+  are kept in `attr(x, "datasets")` for
+  [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md).
+  Needs the protolite package. At fine grain, a cell may hold records
+  only precise to 10 km or more: use `"download"` there.
+
+- `"auto"`: records are counted within the `geo` box. With `grain`
+  \\\ge\\ 10 km, `"search"` up to 10,000 records and `"grid"` above;
+  with `grain` \< 10 km, `"search"` up to 80,000 records and
+  `"download"` above (with no GBIF account, the function stops with a
+  message, or returns an empty result if `error_skip = TRUE`). If
+  protolite is not installed, `"search"` is used instead of `"grid"` up
+  to 80,000 records, with a message (slower; above 80,000 records the
+  function asks to install it). With `has_xy` not `TRUE`, records
+  without coordinates cannot be gridded or split by area: `"search"` up
+  to 80,000 records and `"download"` above, at any grain. The chosen
+  method is printed and stored in `attr(x, "method")`. Why: search is
+  fast for a few thousand records but slow for many. At a grain of 10 km
+  or more, ~10 km cells are as fine as the study needs, so grid gives
+  the same range in seconds. Below 10 km, cells are too coarse, so the
+  records themselves are needed, and download is the fastest way to get
+  many of them.
 
 Post-download filtering can remove records outside the study extent,
 duplicated coordinates, absences, unwanted bases of record, records with
@@ -369,29 +443,26 @@ obs_am <- get_gbif(
 )
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> 
-#> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Ailuropoda melanoleuca...
+#> 70 records downloaded in 1.6 s
+#> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       7        62
-#>          Absence records       0        62
-#>          Basis selection      16        46
-#>  Establishment selection       0        46
-#>               Time frame       0        46
-#>        Identical records       0        46
-#>         Raster centroids       0        46
-#> 
-#> Initial records         : 69
+#>          Grain filtering       7        63
+#>          Absence records       0        63
+#>          Basis selection      16        47
+#>  Establishment selection       0        47
+#>               Time frame       0        47
+#>        Identical records       0        47
+#>         Raster centroids       0        47
+#> Initial records         : 70
 #> Total removed           : 23
-#> Final records (XY)      : 46
+#> Final records (XY)      : 47
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 

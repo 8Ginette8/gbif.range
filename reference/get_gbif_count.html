@@ -16,7 +16,7 @@ occurrence table."><meta property="og:image" content="https://8ginette8.github.i
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -46,7 +46,7 @@ occurrence table."><meta property="og:image" content="https://8ginette8.github.i
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Count GBIF Occurrences Before Downloading Data</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/get_gbif_count.R" class="external-link"><code>R/get_gbif_count.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/get_gbif_count.R" class="external-link"><code>R/get_gbif_count.R</code></a></small>
       <div class="d-none name"><code>get_gbif_count.Rd</code></div>
     </div>
 
@@ -122,9 +122,10 @@ GBIF backbone match. Default is <code>80</code>.</p></dd>
 
 <dt id="arg-geo">geo<a class="anchor" aria-label="anchor" href="#arg-geo"></a></dt>
 <dd><p>Spatial object. Used to restrict the query extent. Accepted classes
-are <code>Extent</code>, <code>SpatExtent</code>, <code>SpatialPolygon</code>,
-<code>SpatialPolygonDataFrame</code>, <code>SpatVector</code>, and <code>sf</code>. The
-default <code>NULL</code> queries the whole globe.</p></dd>
+are <code>Extent</code>, <code>SpatExtent</code>, <code>SpatialPolygons</code>,
+<code>SpatialPolygonsDataFrame</code>, <code>SpatVector</code>, and <code>sf</code>. The
+default <code>NULL</code> queries the whole globe. Only the bounding box of
+<code>geo</code> is used (as in <code><a href="get_gbif.html">get_gbif()</a></code>).</p></dd>
 
 
 <dt id="arg-has-xy">has_xy<a class="anchor" aria-label="anchor" href="#arg-has-xy"></a></dt>
@@ -179,11 +180,11 @@ counted by this function.</p></div>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :        305 |</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         69 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         70 |</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records according to parameters:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | spatial_issue = FALSE, has_xy = TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 305  69</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 305  70</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Get the total number of observations</span></span></span>
 <span class="r-in"><span><span class="fu">get_gbif_count</span><span class="op">(</span></span></span>
@@ -222,11 +223,11 @@ counted by this function.</p></div>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :        305 |</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         69 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         70 |</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records according to parameters:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | spatial_issue = FALSE, has_xy = TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 305  69</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 305  70</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Example on the European Alps (has_xy = TRUE by default)</span></span></span>
 <span class="r-in"><span><span class="va">shp.lonlat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">vect</a></span><span class="op">(</span></span></span>
@@ -242,12 +243,12 @@ counted by this function.</p></div>
 <span class="r-in"><span>  geo <span class="op">=</span> <span class="va">shp.lonlat</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :      44487 |</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :       6588 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :      44459 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :       6636 |</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records according to parameters:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 44487  6588</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 44459  6636</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>

@@ -73,9 +73,10 @@ get_gbif_count(
 - geo:
 
   Spatial object. Used to restrict the query extent. Accepted classes
-  are `Extent`, `SpatExtent`, `SpatialPolygon`,
-  `SpatialPolygonDataFrame`, `SpatVector`, and `sf`. The default `NULL`
-  queries the whole globe.
+  are `Extent`, `SpatExtent`, `SpatialPolygons`,
+  `SpatialPolygonsDataFrame`, `SpatVector`, and `sf`. The default `NULL`
+  queries the whole globe. Only the bounding box of `geo` is used (as in
+  [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)).
 
 - has_xy:
 
@@ -131,11 +132,11 @@ get_gbif_count(
 )
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> [1] 305  69
+#> [1] 305  70
 
 # Get the total number of observations
 get_gbif_count(
@@ -174,11 +175,11 @@ get_gbif_count(
 )
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> [1] 305  69
+#> [1] 305  70
 
 # Example on the European Alps (has_xy = TRUE by default)
 shp.lonlat <- terra::vect(
@@ -194,12 +195,12 @@ get_gbif_count(
   geo = shp.lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      44487 |
-#> | Kept records                  :       6588 |
+#> | Total number (all records)    :      44459 |
+#> | Kept records                  :       6636 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> [1] 44487  6588
+#> [1] 44459  6636
 
 # }
 ```

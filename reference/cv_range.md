@@ -13,8 +13,9 @@ cv_range(
   range_object = NULL,
   cv = "random-cv",
   nfolds = 5,
-  nblocks = 2,
+  nblocks = 6,
   backpoints = 10000,
+  seed = NULL,
   verbose = TRUE
 )
 ```
@@ -29,31 +30,50 @@ cv_range(
 - cv:
 
   Character. String specifying the cross-validation strategy:
-  `"random-cv"` or `"block-cv"`.
+  `"random-cv"`, `"block-cv"` or `"jackknife"`. With fewer than 25
+  unique locations, `"jackknife"` is always used (with a message).
 
 - nfolds:
 
-  Numeric. Number of folds.
+  Numeric. Number of folds: a whole number of 2 or more (not used by the
+  jackknife).
 
 - nblocks:
 
   Numeric. Multiplier used when `cv = "block-cv"` to define the total
-  number of spatial blocks as `nfolds * nblocks`.
+  number of spatial blocks as `nfolds * nblocks`. Default `6` (30 blocks
+  with 5 folds; see Details). Each block needs at least 4 unique
+  locations: with fewer than `4 * nfolds * nblocks` locations, fewer
+  blocks are used (`floor(locations / 4)`, at least `nfolds`), with a
+  message; below `4 * nfolds` locations, `"block-cv"` stops.
 
 - backpoints:
 
   Numeric. Number of regularly spaced background points used as
   pseudo-absences. Default is `10000`.
 
+- seed:
+
+  Optional integer. Seed for the fold assignment, so that a
+  cross-validation can be repeated exactly. The global random state is
+  restored afterwards. Default `NULL` (no seed).
+
 - verbose:
 
-  Logical. Should fold progress messages be printed?
+  Logical. Should progress messages be printed? In an interactive
+  session, a line `running \ 45%` shows the share of folds (or jackknife
+  locations) done; it is erased when done and never shown in scripts or
+  reports.
 
 ## Value
 
 A data frame with one row per fold plus a `Mean` row, and the columns
 `TP`, `FA`, `TA`, `FP`, `Precision`, `Sensitivity`, `Specificity`, and
-`TSS`.
+`TSS`. For the jackknife, one row per left-out location (`JK1`, `JK2`,
+...): `TP` = 1 when it falls inside the rebuilt range, `FA` = 1
+otherwise, and only `Sensitivity` is computed (the other columns are
+`NA`); the `Mean` row gives the jackknife sensitivity. The strategy used
+is stored in `attr(x, "cv")`.
 
 ## Details
 
@@ -61,14 +81,46 @@ The function rebuilds the range map `nfolds` times. In each iteration,
 one fold is reserved for evaluation and the remaining folds are used for
 training.
 
-Two strategies are available: random cross-validation and spatial block
-cross-validation. The latter reduces the influence of spatial
-autocorrelation by grouping nearby observations before splitting them
-across folds.
+Three strategies are available: random cross-validation, spatial block
+cross-validation and the jackknife (below). Block cross-validation
+reduces the influence of spatial autocorrelation by grouping nearby
+observations before splitting them across folds. Random folds are
+samples of the same data, with the same spatial pattern and biases, so a
+high score shows that the map fits its own records, not that the range
+is correct.
+
+With spatial blocks, the verdict depends mainly on the number of blocks.
+Few large blocks hold out whole populations, so they test whether the
+map reaches populations with no records; this penalises
+`strategy = "strict"` by design, since it does not extend there. Many
+small blocks approach random cross-validation. In tests on three
+Australian species, held-out sensitivity of strict maps rose from
+0.32-0.62 with 10 blocks to 0.60-0.74 with 30 and 0.81-0.87 with 50
+(random: 0.86-0.91). There is no right number without an independent
+reference, so use block and random cross-validation as rough checks
+only:
+[`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
+(25 records or more) and the jackknife (fewer) are the main checks.
 
 Because true absences are generally unavailable, the evaluation uses a
 regular grid of background points as pseudo-absences and reports
 precision, sensitivity, specificity, and TSS.
+
+**Jackknife** (`cv = "jackknife"`, and always with fewer than 25 unique
+locations): each unique location (coordinates rounded to 4 decimals) is
+left out in turn, the range is rebuilt from the others, and the left-out
+location is checked against the rebuilt polygons. The result is the
+jackknife sensitivity, the share of left-out locations inside the range
+built without them. Background points are not used. With few records,
+random and block folds are too small to judge a map; in tests on IUCN
+species, the jackknife sensitivity tracked agreement with independent
+maps best below 25 records (and
+[`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
+above).
+
+Refits use the arguments stored in `range_object` (strategy, buffer,
+elevation filter, ...). Records outside the extent of the range map are
+removed first.
 
 ## References
 
@@ -87,7 +139,9 @@ Biogeography, 30(11), 2312-2325.
 ## See also
 
 [`get_range`](https://8ginette8.github.io/gbif.range/reference/get_range.md)()
-to build the range map being evaluated, and
+to build the range map being evaluated,
+[`robustness_range`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)()
+for the stability of the map under resampling, and
 [`make_blocks`](https://8ginette8.github.io/gbif.range/reference/make_blocks.md)()
 for the underlying fold-assignment logic.
 
@@ -106,36 +160,37 @@ eco_terra <- read_ecoreg(
 obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> 
-#> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Ailuropoda melanoleuca...
+#> 70 records downloaded in 1.8 s
+#> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       7        62
-#>       Duplicated records      13        49
-#>          Absence records       0        49
-#>          Basis selection       8        41
-#>  Establishment selection       0        41
-#>               Time frame       0        41
-#>        Identical records       0        41
-#>         Raster centroids       0        41
-#> 
-#> Initial records         : 69
+#>          Grain filtering       7        63
+#>       Duplicated records      13        50
+#>          Absence records       0        50
+#>          Basis selection       8        42
+#>  Establishment selection       0        42
+#>               Time frame       0        42
+#>        Identical records       0        42
+#>         Raster centroids       0        42
+#> Initial records         : 70
 #> Total removed           : 28
-#> Final records (XY)      : 41
+#> Final records (XY)      : 42
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
 # Both calls above depend on remote services and return NULL or an empty
 # table if those are unavailable, so guard the rest of the example
 if (gbif_have(eco_terra, obs_am)) {
+
+# Undated records are kept by get_gbif() by default; for the panda they are
+# doubtful (old or misplaced), so leave them out here
+obs_am <- obs_am[!is.na(obs_am$year), ]
 
 # Build a range map from occurrence points
 range_panda <- get_range(
@@ -144,35 +199,28 @@ range_panda <- get_range(
     ecoreg_name = "ECO_NAME",
     format = "sf"
 )
-am_test <- cv_range(
-    range_object = range_panda,
-    cv = "block-cv",
-    nfolds = 5,
-    nblocks = 2
-);am_test
+# Cross-validation with 5 folds (the jackknife is used instead below 25
+# unique locations)
+am_test <- cv_range(range_object = range_panda)
+print(am_test)
+
+# Stability of the map under resampling (main check from 25 records on)
+am_rob <- robustness_range(range_panda, seed = 1)
+print(am_rob$index)
 
 }
 #> ## Start of computation for species: Ailuropoda melanoleuca ###
-#> 10 outlier's from 41 | proportion from total points: 24%
-#> ecoregion 1 of 5: Daba Mountains Evergreen Forests
-#> ecoregion 2 of 5: Qin Ling Mountains Deciduous Forests
-#> ecoregion 3 of 5: Qionglai-Minshan Conifer Forests
-#> ecoregion 4 of 5: South China-Vietnam Subtropical Evergreen Forests
-#> ecoregion 5 of 5: Southeast Tibet Shrublands And Meadows
+#> 29 locations; 1 outside the ecoregions; 2 isolated (removed); extent 757 km
+#> 4 occupied ecoregion(s): buffer = 3, fill = 1
 #> ## End of computation for species: Ailuropoda melanoleuca ###
-#> 6 variables with 5, 5, 5, 5, ... levels: 15625 function evaluations required.
-#> ...fold1
-#> ...fold2
-#> ...fold3
-#> ...fold4
-#> ...fold5
-#> 
-#>        TP  FA     TA    FP  Precision Sensitivity Specificity          TSS
-#> CV1  12.0 0.0  943.0 375.0 0.03100775   1.0000000   0.7154780  0.715477997
-#> CV2   6.0 1.0 1123.0 523.0 0.01134216   0.8571429   0.6822600  0.539402881
-#> CV3   5.0 1.0 1323.0 261.0 0.01879699   0.8333333   0.8352273  0.668560606
-#> CV4   3.0 2.0 2558.0 234.0 0.01265823   0.6000000   0.9161891  0.516189112
-#> CV5   0.0 5.0 2634.0  26.0 0.00000000   0.0000000   0.9902256 -0.009774436
-#> Mean  5.2 1.8 1716.2 283.8 0.01476103   0.6580952   0.8278760  0.485971232
+#>      TP  FA     TA    FP   Precision Sensitivity Specificity       TSS
+#> CV1   6 0.0 1184.0 815.0 0.007308161   1.0000000   0.5922961 0.5922961
+#> CV2   5 1.0 1473.0 526.0 0.009416196   0.8333333   0.7368684 0.5702018
+#> CV3   5 0.0 1191.0 809.0 0.006142506   1.0000000   0.5955000 0.5955000
+#> CV4   3 0.0 1270.0 732.0 0.004081633   1.0000000   0.6343656 0.6343656
+#> CV5   6 0.0 1230.0 770.0 0.007731959   1.0000000   0.6150000 0.6150000
+#> Mean  5 0.2 1269.6 730.4 0.006936091   0.9666667   0.6348060 0.6014727
+#> Robustness index: 0.39 (5 maps, random-cv, 29 unique locations)
+#> [1] 0.3904609
 # }
 ```

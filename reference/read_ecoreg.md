@@ -32,21 +32,51 @@ read_ecoreg(ecoreg_name = "eco_terra", save_dir = NULL, format = "SpatVector")
 ## Value
 
 An ecoregion layer as a `SpatVector` or `sf` object, depending on
-`format`.
+`format`; for `eco_hd_marine`, with the coast-clipped polygons in
+`attr(x, "coast_clipped")` (see Details).
 
 ## Details
 
 Four datasets are currently available:
 
 \(1\) `eco_terra` for terrestrial species, based on The Nature
-Conservancy version adapted from Olson et al. (2001).
+Conservancy version adapted from Olson et al. (2001). Levels
+(`ecoreg_name` in
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)):
+`"ECO_NAME"`, `"WWF_MHTNAM"`, `"WWF_REALM2"`.
 
-\(2\) `eco_marine` for marine species, based on Spalding et al. (2007,
-2012).
+\(2\) `eco_marine` for coastal marine species (no open ocean), based on
+Spalding et al. (2007, 2012). Levels: `"ECOREGION"`, `"PROVINCE"`,
+`"REALM"`.
 
-\(3\) `eco_hd_marine`, a higher-resolution marine version.
+\(3\) `eco_hd_marine` (recommended for marine species): marine
+ecoregions (Spalding et al. 2007) plus pelagic provinces (Spalding et
+al. 2012), so it covers the open ocean. Levels: `"ECOREGION"`,
+`"PROVINC"`, `"REALM"`. `"ECOREGION"` is empty for the 37 pelagic
+provinces (`TYPE = "PPOW"`): with `ecoreg_name = "ECOREGION"`,
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+keeps their records and names each one `"unnamed_<row>"` (use
+`"PROVINC"` for named open-ocean provinces). The archive holds two
+versions, and `read_ecoreg()` provides both: it returns the polygons
+that are not clipped to the coast (coastal ecoregions extend over land,
+so records on the shore fall inside), with the coast-clipped polygons
+attached as `attr(x, "coast_clipped")`.
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+builds the range on the first and cuts the final range with the second,
+so the range holds no land. In a test on 160 marine species (IUCN maps,
+balanced), this kept nearly all records (0.2% outside vs 15% with the
+coast-clipped polygons alone) and raised TSS from 0.36 to 0.41.
+
+`eco_marine` (coastal ecoregions only, no open ocean) remains available;
+its polygons extend over land and ranges built on it are not cut to the
+sea.
 
 \(4\) `eco_fresh` for freshwater species, based on Abell et al. (2008).
+Level: `"ECOREGION"`.
+
+Layers are returned as published, without repairing invalid geometries;
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+repairs only the ecoregions it uses.
 
 ## References
 

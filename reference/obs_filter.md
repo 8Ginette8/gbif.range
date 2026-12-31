@@ -36,7 +36,10 @@ filtered coordinates.
 
 The function first collapses each species to one occurrence per grid
 cell. If `threshold` is supplied, cells with fewer than that many
-original records are then discarded.
+original records are then discarded. Records outside `grid` are dropped
+(with a message giving their number). For `get_gbif(method = "grid")`
+outputs (one row per ~10 km cell), the records are counted from column
+`n`.
 
 ## See also
 
@@ -65,31 +68,28 @@ obs_paed <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1258 |
-#> | Kept records                  :        785 |
+#> | Total number (all records)    :       1292 |
+#> | Kept records                  :        801 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> 
-#> ...GBIF records of Paederota bonarota: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (801 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Paederota bonarota...
+#> 801 records downloaded in 4.3 s
+#> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering      20       765
-#>       Duplicated records      82       683
-#>          Absence records       0       683
-#>          Basis selection     137       546
-#>  Establishment selection       0       546
-#>               Time frame       0       546
-#>        Identical records       0       546
-#>         Raster centroids       0       546
-#> 
-#> Initial records         : 785
-#> Total removed           : 239
-#> Final records (XY)      : 546
+#>          Grain filtering      20       781
+#>       Duplicated records      83       698
+#>          Absence records       0       698
+#>          Basis selection     137       561
+#>  Establishment selection       0       561
+#>               Time frame       0       561
+#>        Identical records       0       561
+#>         Raster centroids       0       561
+#> Initial records         : 801
+#> Total removed           : 240
+#> Final records (XY)      : 561
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 obs_saxi <- get_gbif(
@@ -97,17 +97,15 @@ obs_saxi <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      20966 |
+#> | Total number (all records)    :      20937 |
 #> | Kept records                  :        447 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> 
-#> ...GBIF records of Saxifraga cernua: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (447 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Saxifraga cernua...
+#> 447 records downloaded in 4.4 s
+#> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
 #>          Grain filtering       9       438
@@ -118,7 +116,6 @@ obs_saxi <- get_gbif(
 #>               Time frame       0        68
 #>        Identical records       0        68
 #>         Raster centroids       0        68
-#> 
 #> Initial records         : 447
 #> Total removed           : 379
 #> Final records (XY)      : 68

@@ -33,7 +33,8 @@ inference:
 - [`get_gbif_count()`](https://8ginette8.github.io/gbif.range/reference/get_gbif_count.md)
   to gauge likely download size,
 - [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-  to retrieve occurrences without GBIF credentials,
+  to retrieve occurrences by occurrence search, grid (density map) or
+  GBIF download,
 - [`obs_filter()`](https://8ginette8.github.io/gbif.range/reference/obs_filter.md)
   to thin or aggregate occurrences for downstream work,
 - [`make_tiles()`](https://8ginette8.github.io/gbif.range/reference/make_tiles.md)
@@ -88,12 +89,20 @@ a direct retrieval is appropriate:
 get_gbif_count("Panthera tigris", search = TRUE)
 ```
 
-This is particularly useful if you need to decide between:
+The count is taken the same way as in
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md):
+the second number (records kept by the requested filters) is the one
+`get_gbif(method = "auto")` compares with its thresholds, so with the
+same `geo` it tells you which retrieval method will be picked (see
+[Choosing a retrieval method](#choosing-a-retrieval-method)). It is
+particularly useful if you need to decide between:
 
 - a direct
   [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-  call,
-- a more strongly filtered call with a stricter `grain` or `occ_samp`,
+  call by occurrence search (up to 80,000 records, no GBIF account),
+- grid mode (one point per occupied ~10 km cell, for many records at
+  coarse grain),
+- a GBIF download (any number of records, GBIF account needed),
 - or a downloaded GBIF export that will later be processed with the
   disk-based batch workflow described in Part 3:
   [`vignette("large-downloaded-gbif-tables", package = "gbif.range")`](https://8ginette8.github.io/gbif.range/articles/large-downloaded-gbif-tables.md).
@@ -129,34 +138,57 @@ because it keeps the biological interpretation clear. The permissive
 mode is more appropriate when the aim is exploratory retrieval, manual
 inspection, or broader higher-rank data collection.
 
-## Credential-free GBIF retrieval
+## Names shared by several species
 
-[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-is a credential-free wrapper around
-[`rgbif::occ_search()`](https://docs.ropensci.org/rgbif/reference/occ_search.html)
-(Chamberlain et al. 2022). The main package contribution is that it
-combines taxonomic harmonization, geographic tiling of large extents,
-and a practical sequence of post-download filters, custom and via
-`CoordinateCleaner` (Zizka et al. 2019) in one function. The retrieval
-workflow originates from Chauvier et al. (2021, *Ecological
-Monographs*).
+An animal and a plant can have the same accepted name, because their
+naming rules are separate. *Salix alba* is a willow and also a sea
+squirt. Nothing is chosen then: the output is empty, with a message.
+Give `family` (or `phylum`, `class`, `order`) to choose:
 
 ``` r
 
-# Download global tiger occurrences with the default filters.
+get_status("Salix alba")                          # empty, with a message
+get_status("Salix alba", family = "Salicaceae")   # the willow, Salix alba L.
+obs_willow <- get_gbif("Salix alba", family = "Salicaceae")
+```
+
+## GBIF retrieval with `get_gbif()`
+
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+retrieves occurrences from the GBIF occurrence search API, the GBIF
+density maps, or a GBIF download
+([`rgbif::occ_download()`](https://docs.ropensci.org/rgbif/reference/occ_download.html);
+Chamberlain et al. 2022). The main package contribution is that it
+combines taxonomic harmonization, a retrieval method suited to the
+number of records and the study grain, and a practical sequence of
+post-download filters, custom and via `CoordinateCleaner` (Zizka et
+al. 2019) in one function. The retrieval workflow originates from
+Chauvier et al. (2021, *Ecological Monographs*).
+
+``` r
+
+# Global tiger occurrences with the default filters. With grain = 100 km,
+# method = "auto" uses the occurrence search up to 10,000 records, grid above.
 obs_tiger <- get_gbif(
   "Panthera tigris",
   grain = 100,
   basis = c('OBSERVATION', 'HUMAN_OBSERVATION', 'MACHINE_OBSERVATION',
     'OCCURRENCE', 'MATERIAL_CITATION', 'MATERIAL_SAMPLE','LITERATURE'),
   establishment = c('native','casual','released','reproducing',
-    'established','colonising','invasive','widespreadInvasive'),
+    'established','colonising','invasive','widespreadInvasive',
+    'spreading','naturalized'),
   time_period = c(1950, 3000)
 )
+
+# Method used ("search" or "grid")
+attr(obs_tiger, "method")
 
 # Inspect the accepted name and synonym mapping used internally.
 get_status("Panthera tigris", level = "children")
 ```
+
+Only the bounding box of `geo` is used, whatever the method: records
+outside a polygon `geo` are not removed, so clip the output if needed.
 
 On top of the desired geographic extent (`geo`), the arguments most
 often worth adjusting are:
@@ -165,31 +197,84 @@ often worth adjusting are:
   precision,
 - `basis` and `establishment`, which control the allowed record types,
 - `time_period`, if the analysis targets a defined time window,
-- `occ_samp`, if the geographic extent is so large that a full retrieval
-  is unnecessary or impractical.
+- `method`, if you want a given retrieval method rather than the
+  automatic choice (next section).
 
 These arguments have different roles. `grain` is the main
-spatial-quality filter. `basis`, `establishment`, and related arguments
-define which kinds of records are biologically acceptable. `occ_samp` is
-the pragmatic scaling argument when a full credential-free retrieval
-would be too slow or too large for the immediate task.
+spatial-quality filter, and it also steers the automatic choice of
+method. `basis`, `establishment`, and related arguments define which
+kinds of records are biologically acceptable. `method` decides how
+records are retrieved from GBIF.
 
-## Credential-based retrieval with `occ_download`
+## Choosing a retrieval method
 
-For larger or more reproducible downloads,
 [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-also supports
-[`rgbif::occ_download()`](https://docs.ropensci.org/rgbif/reference/occ_download.html)
-via the `should_use_occ_download` argument. This requires a GBIF
-account. Credentials can be supplied directly as arguments or stored as
-environment variables (`GBIF_USER`, `GBIF_PWD`, `GBIF_EMAIL`):
+has four retrieval methods, set with `method`:
+
+| `method` | What you get | Limit | GBIF account | Filters |
+|----|----|----|----|----|
+| `"search"` | every record | 80,000 records | no | all |
+| `"grid"` | one point per occupied ~10 km cell, record count in column `n` | none | no | taxon, `basis`, `time_period`, `geo` only |
+| `"download"` | every record, with a GBIF DOI | none | yes | all |
+| `"auto"` (default) | one of the above, from the record count and `grain` |  | only if it picks download |  |
+
+With `method = "auto"`, records are first counted within `geo`:
+
+| `grain`                           | search up to   | above that   |
+|-----------------------------------|----------------|--------------|
+| \>= 10 km (default `grain = 100`) | 10,000 records | `"grid"`     |
+| \< 10 km                          | 80,000 records | `"download"` |
+
+Grid mode needs the `protolite` package; without it, `"auto"` uses the
+search.
+
+The idea is that at coarse grain a ~10 km cell is finer than the range
+map, so grid mode loses little and is much faster than retrieving every
+record; at fine grain, cells are too coarse, so every record is needed
+and large queries go through a GBIF download. The chosen method is
+printed and stored in `attr(x, "method")`. You can always set the method
+yourself: for example `method = "search"` for a species with 30,000
+records at coarse grain, if the record-level filters matter more to you
+than the speed.
+
+In grid mode, record-level filters (`duplicates`, `centroids`,
+coordinate uncertainty from `grain`, …) cannot apply, because GBIF
+returns cells, not records;
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+warns if you changed one of them.
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+and
+[`obs_filter()`](https://8ginette8.github.io/gbif.range/reference/obs_filter.md)
+accept grid outputs like any other
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+output.
+
+### Occurrence search
+
+`method = "search"` needs no GBIF account. Above 10,000 records, the
+query is split into spatial windows built from the species’ GBIF density
+map, and pages are requested two at a time. Search is limited to 80,000
+records, to keep it reasonably fast: above that,
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+stops (or returns an empty result with `error_skip = TRUE`) and suggests
+grid or download.
+
+### GBIF download
+
+`method = "download"` submits one GBIF download request
+([`rgbif::occ_download()`](https://docs.ropensci.org/rgbif/reference/occ_download.html)),
+waits for it, and imports the result. It requires a GBIF account;
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+checks the credentials before any request. Credentials can be supplied
+directly as arguments or stored as environment variables (`GBIF_USER`,
+`GBIF_PWD`, `GBIF_EMAIL`):
 
 ``` r
 
 # Option 1: pass credentials directly
 obs_tiger <- get_gbif(
   "Panthera tigris",
-  should_use_occ_download = TRUE,
+  method = "download",
   occ_download_user  = "my_gbif_username",
   occ_download_pwd   = "my_gbif_password",
   occ_download_email = "my@email.com"
@@ -201,36 +286,46 @@ Sys.setenv(GBIF_PWD   = "my_gbif_password")
 Sys.setenv(GBIF_EMAIL = "my@email.com")
 
 # Download
-obs_tiger <- get_gbif(
-  "Panthera tigris",
-  should_use_occ_download = TRUE
-)
+obs_tiger <- get_gbif("Panthera tigris", method = "download")
+
+# The download key and its DOI are kept with the output
+attr(obs_tiger, "download_key")
+attr(obs_tiger, "download_doi")
 ```
 
-The `occ_download` route submits a single formal GBIF download request
-for the full extent, waits for it to complete, and imports the result.
-Unlike the default `occ_search` mode, no tiling is applied — the entire
-query is handled in one request. In practice, `occ_download` tends to be
-slower than `occ_search` for species with few records, since GBIF queues
-the request server-side regardless of size. It however becomes more
-pragmatic for heavy downloads or when processing many species in batch,
-where the overhead of tiling and repeated API calls would otherwise
-dominate.
+All filters apply to downloads. The `establishment` filter is applied by
+GBIF in the download request (same rule as for search: selected values
+or no value), because the download format has no `degreeOfEstablishment`
+column; for the same reason, `acceptedScientificName`,
+`acceptedTaxonKey`, `country`, `taxonomicStatus` and
+`degreeOfEstablishment` are `NA` in download outputs.
+
+GBIF queues download requests, so a download is usually slower than a
+search for species with few records, but it has no record limit and
+comes with a citable DOI. The former argument
+`should_use_occ_download = TRUE` was removed in 2.0.0: use
+`method = "download"`.
 
 ## A terrestrial large-extent example
 
-*Bison bison* is another good example of a case where record volume
-becomes a practical constraint, as large extents can require more
-deliberate choices about sampling and ecoregions (e.g., occ_samp
-argument):
+*Bison bison* is a good example of a case where record volume becomes a
+practical constraint. Count first, then let
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+choose, or choose yourself:
 
 ``` r
 
-# Retrieve a manageable subsample per internally generated tile.
-obs_bison <- get_gbif(
-  sp_name = "Bison bison",
-  occ_samp = 1000
-)
+# How many records?
+get_gbif_count("Bison bison")
+
+# Automatic choice: with the default grain = 100 km, search up to 10,000
+# records, grid above
+obs_bison <- get_gbif("Bison bison")
+attr(obs_bison, "method")
+
+# Grid mode explicitly: one point per occupied ~10 km cell, count in column 'n'
+obs_bison_grid <- get_gbif("Bison bison", method = "grid")
+head(obs_bison_grid)
 
 # Inspect the internal get_gbif() logic and all related names.
 get_status("Bison bison", level = "all")
@@ -298,7 +393,9 @@ doing early.
 ## Explicit tiling workflows
 
 [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-handles tiling internally, but
+builds its own search windows, so
+[`make_tiles()`](https://8ginette8.github.io/gbif.range/reference/make_tiles.md)
+is not needed for it.
 [`make_tiles()`](https://8ginette8.github.io/gbif.range/reference/make_tiles.md)
 is available when you want to create GBIF-ready geometry tiles yourself:
 
@@ -314,14 +411,15 @@ diagnostics of how an extent is being subdivided.
 ## Reproducible GBIF citation
 
 [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
-wraps
-[`rgbif::derived_dataset()`](https://docs.ropensci.org/rgbif/reference/derived_dataset.html)
-to register a citable GBIF-derived dataset DOI from one or more
+returns one citable DOI for one or more
 [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-outputs. It requires GBIF credentials and extracts the `datasetKey`
-column from the `getGBIF` object to identify the source datasets. A
-title, description, and source URL pointing to the workflow
-documentation are also required:
+outputs, whatever their method: it wraps
+[`rgbif::derived_dataset()`](https://docs.ropensci.org/rgbif/reference/derived_dataset.html)
+to register a GBIF-derived dataset. With exactly one download output
+among the inputs, the derived dataset links back to its download DOI
+(also kept in `attr(x, "download_doi")`). This requires GBIF
+credentials, a title, a description, and a source URL pointing to the
+workflow documentation:
 
 ``` r
 
@@ -337,16 +435,16 @@ doi_result <- get_doi(
 doi_result
 ```
 
-Note that
+For a derived dataset,
 [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
-works the same regardless of whether `obs_tiger` was retrieved via
-`occ_search` or `occ_download` — it reads the `datasetKey` column
-present in both outputs, counts records per source dataset, and passes
-that summary to
+counts records per source dataset — from the `datasetKey` column of
+search and download outputs, or from `attr(x, "datasets")` of grid
+outputs — and passes that summary to
 [`rgbif::derived_dataset()`](https://docs.ropensci.org/rgbif/reference/derived_dataset.html).
-This is a small function, but it is scientifically important because it
-improves traceability and citation of the exact GBIF-derived datasets
-used in an analysis
+Outputs of different methods can be combined in one call. This is a
+small function, but it is scientifically important because it improves
+traceability and citation of the exact GBIF-derived datasets used in an
+analysis
 
 ## Take-home message
 
@@ -356,10 +454,11 @@ The GBIF-facing side of `gbif.range` is built around a clear sequence:
     [`get_status()`](https://8ginette8.github.io/gbif.range/reference/get_status.md),
 2.  count likely record volume with
     [`get_gbif_count()`](https://8ginette8.github.io/gbif.range/reference/get_gbif_count.md),
-3.  download filtered occurrences with
+3.  retrieve filtered occurrences with
     [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-    — credential-free via `occ_search` (default) or credential-based via
-    `should_use_occ_download = TRUE`,
+    — by occurrence search, grid or GBIF download, chosen automatically
+    from the record count and `grain` (`method = "auto"`) or set with
+    `method`,
 4.  optionally thin or aggregate them with
     [`obs_filter()`](https://8ginette8.github.io/gbif.range/reference/obs_filter.md),
 5.  cite the resulting GBIF-derived datasets with

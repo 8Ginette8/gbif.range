@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Part 1: GBIF Retrieval, Taxonomy, and Filtering</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/vignettes/gbif-retrieval-and-taxonomy.Rmd" class="external-link"><code>vignettes/gbif-retrieval-and-taxonomy.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/vignettes/gbif-retrieval-and-taxonomy.Rmd" class="external-link"><code>vignettes/gbif-retrieval-and-taxonomy.Rmd</code></a></small>
       <div class="d-none name"><code>gbif-retrieval-and-taxonomy.Rmd</code></div>
     </div>
 
@@ -113,8 +113,8 @@ and synonym set,</li>
 <li>
 <code><a href="../reference/get_gbif_count.html">get_gbif_count()</a></code> to gauge likely download size,</li>
 <li>
-<code><a href="../reference/get_gbif.html">get_gbif()</a></code> to retrieve occurrences without GBIF
-credentials,</li>
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> to retrieve occurrences by occurrence
+search, grid (density map) or GBIF download,</li>
 <li>
 <code><a href="../reference/obs_filter.html">obs_filter()</a></code> to thin or aggregate occurrences for
 downstream work,</li>
@@ -161,11 +161,19 @@ fields.</p>
 whether a direct retrieval is appropriate:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_gbif_count.html">get_gbif_count</a></span><span class="op">(</span><span class="st">"Panthera tigris"</span>, search <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>This is particularly useful if you need to decide between:</p>
+<p>The count is taken the same way as in <code><a href="../reference/get_gbif.html">get_gbif()</a></code>: the
+second number (records kept by the requested filters) is the one
+<code>get_gbif(method = "auto")</code> compares with its thresholds, so
+with the same <code>geo</code> it tells you which retrieval method will
+be picked (see <a href="#choosing-a-retrieval-method">Choosing a
+retrieval method</a>). It is particularly useful if you need to decide
+between:</p>
 <ul>
-<li>a direct <code><a href="../reference/get_gbif.html">get_gbif()</a></code> call,</li>
-<li>a more strongly filtered call with a stricter <code>grain</code> or
-<code>occ_samp</code>,</li>
+<li>a direct <code><a href="../reference/get_gbif.html">get_gbif()</a></code> call by occurrence search (up to
+80,000 records, no GBIF account),</li>
+<li>grid mode (one point per occupied ~10 km cell, for many records at
+coarse grain),</li>
+<li>a GBIF download (any number of records, GBIF account needed),</li>
 <li>or a downloaded GBIF export that will later be processed with the
 disk-based batch workflow described in Part 3:
 <code><a href="../articles/large-downloaded-gbif-tables.html">vignette("large-downloaded-gbif-tables", package = "gbif.range")</a></code>.</li>
@@ -195,29 +203,52 @@ mode is more appropriate when the aim is exploratory retrieval, manual
 inspection, or broader higher-rank data collection.</p>
 </div>
 <div class="section level2">
-<h2 id="credential-free-gbif-retrieval">Credential-free GBIF retrieval<a class="anchor" aria-label="anchor" href="#credential-free-gbif-retrieval"></a>
+<h2 id="names-shared-by-several-species">Names shared by several species<a class="anchor" aria-label="anchor" href="#names-shared-by-several-species"></a>
 </h2>
-<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> is a credential-free wrapper around
-<code><a href="https://docs.ropensci.org/rgbif/reference/occ_search.html" class="external-link">rgbif::occ_search()</a></code> (Chamberlain et al. 2022). The main
-package contribution is that it combines taxonomic harmonization,
-geographic tiling of large extents, and a practical sequence of
-post-download filters, custom and via <code>CoordinateCleaner</code>
-(Zizka et al. 2019) in one function. The retrieval workflow originates
-from Chauvier et al. (2021, <em>Ecological Monographs</em>).</p>
+<p>An animal and a plant can have the same accepted name, because their
+naming rules are separate. <em>Salix alba</em> is a willow and also a
+sea squirt. Nothing is chosen then: the output is empty, with a message.
+Give <code>family</code> (or <code>phylum</code>, <code>class</code>,
+<code>order</code>) to choose:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Download global tiger occurrences with the default filters.</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Salix alba"</span><span class="op">)</span>                          <span class="co"># empty, with a message</span></span>
+<span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Salix alba"</span>, family <span class="op">=</span> <span class="st">"Salicaceae"</span><span class="op">)</span>   <span class="co"># the willow, Salix alba L.</span></span>
+<span><span class="va">obs_willow</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Salix alba"</span>, family <span class="op">=</span> <span class="st">"Salicaceae"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="gbif-retrieval-with-get_gbif">GBIF retrieval with <code>get_gbif()</code><a class="anchor" aria-label="anchor" href="#gbif-retrieval-with-get_gbif"></a>
+</h2>
+<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> retrieves occurrences from the GBIF
+occurrence search API, the GBIF density maps, or a GBIF download
+(<code><a href="https://docs.ropensci.org/rgbif/reference/occ_download.html" class="external-link">rgbif::occ_download()</a></code>; Chamberlain et al. 2022). The main
+package contribution is that it combines taxonomic harmonization, a
+retrieval method suited to the number of records and the study grain,
+and a practical sequence of post-download filters, custom and via
+<code>CoordinateCleaner</code> (Zizka et al. 2019) in one function. The
+retrieval workflow originates from Chauvier et al. (2021, <em>Ecological
+Monographs</em>).</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Global tiger occurrences with the default filters. With grain = 100 km,</span></span>
+<span><span class="co"># method = "auto" uses the occurrence search up to 10,000 records, grid above.</span></span>
 <span><span class="va">obs_tiger</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Panthera tigris"</span>,</span>
 <span>  grain <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  basis <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'OBSERVATION'</span>, <span class="st">'HUMAN_OBSERVATION'</span>, <span class="st">'MACHINE_OBSERVATION'</span>,</span>
 <span>    <span class="st">'OCCURRENCE'</span>, <span class="st">'MATERIAL_CITATION'</span>, <span class="st">'MATERIAL_SAMPLE'</span>,<span class="st">'LITERATURE'</span><span class="op">)</span>,</span>
 <span>  establishment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'native'</span>,<span class="st">'casual'</span>,<span class="st">'released'</span>,<span class="st">'reproducing'</span>,</span>
-<span>    <span class="st">'established'</span>,<span class="st">'colonising'</span>,<span class="st">'invasive'</span>,<span class="st">'widespreadInvasive'</span><span class="op">)</span>,</span>
+<span>    <span class="st">'established'</span>,<span class="st">'colonising'</span>,<span class="st">'invasive'</span>,<span class="st">'widespreadInvasive'</span>,</span>
+<span>    <span class="st">'spreading'</span>,<span class="st">'naturalized'</span><span class="op">)</span>,</span>
 <span>  time_period <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1950</span>, <span class="fl">3000</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># Method used ("search" or "grid")</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">obs_tiger</span>, <span class="st">"method"</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># Inspect the accepted name and synonym mapping used internally.</span></span>
 <span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Panthera tigris"</span>, level <span class="op">=</span> <span class="st">"children"</span><span class="op">)</span></span></code></pre></div>
+<p>Only the bounding box of <code>geo</code> is used, whatever the
+method: records outside a polygon <code>geo</code> are not removed, so
+clip the output if needed.</p>
 <p>On top of the desired geographic extent (<code>geo</code>), the
 arguments most often worth adjusting are:</p>
 <ul>
@@ -231,30 +262,132 @@ allowed record types,</li>
 <code>time_period</code>, if the analysis targets a defined time
 window,</li>
 <li>
-<code>occ_samp</code>, if the geographic extent is so large that a
-full retrieval is unnecessary or impractical.</li>
+<code>method</code>, if you want a given retrieval method rather
+than the automatic choice (next section).</li>
 </ul>
 <p>These arguments have different roles. <code>grain</code> is the main
-spatial-quality filter. <code>basis</code>, <code>establishment</code>,
-and related arguments define which kinds of records are biologically
-acceptable. <code>occ_samp</code> is the pragmatic scaling argument when
-a full credential-free retrieval would be too slow or too large for the
-immediate task.</p>
+spatial-quality filter, and it also steers the automatic choice of
+method. <code>basis</code>, <code>establishment</code>, and related
+arguments define which kinds of records are biologically acceptable.
+<code>method</code> decides how records are retrieved from GBIF.</p>
 </div>
 <div class="section level2">
-<h2 id="credential-based-retrieval-with-occ_download">Credential-based retrieval with <code>occ_download</code><a class="anchor" aria-label="anchor" href="#credential-based-retrieval-with-occ_download"></a>
+<h2 id="choosing-a-retrieval-method">Choosing a retrieval method<a class="anchor" aria-label="anchor" href="#choosing-a-retrieval-method"></a>
 </h2>
-<p>For larger or more reproducible downloads, <code><a href="../reference/get_gbif.html">get_gbif()</a></code>
-also supports <code><a href="https://docs.ropensci.org/rgbif/reference/occ_download.html" class="external-link">rgbif::occ_download()</a></code> via the
-<code>should_use_occ_download</code> argument. This requires a GBIF
-account. Credentials can be supplied directly as arguments or stored as
-environment variables (<code>GBIF_USER</code>, <code>GBIF_PWD</code>,
-<code>GBIF_EMAIL</code>):</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> has four retrieval methods, set with
+<code>method</code>:</p>
+<table class="table">
+<colgroup>
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+</colgroup>
+<thead><tr class="header">
+<th><code>method</code></th>
+<th>What you get</th>
+<th>Limit</th>
+<th>GBIF account</th>
+<th>Filters</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"search"</code></td>
+<td>every record</td>
+<td>80,000 records</td>
+<td>no</td>
+<td>all</td>
+</tr>
+<tr class="even">
+<td><code>"grid"</code></td>
+<td>one point per occupied ~10 km cell, record count in column
+<code>n</code>
+</td>
+<td>none</td>
+<td>no</td>
+<td>taxon, <code>basis</code>, <code>time_period</code>,
+<code>geo</code> only</td>
+</tr>
+<tr class="odd">
+<td><code>"download"</code></td>
+<td>every record, with a GBIF DOI</td>
+<td>none</td>
+<td>yes</td>
+<td>all</td>
+</tr>
+<tr class="even">
+<td>
+<code>"auto"</code> (default)</td>
+<td>one of the above, from the record count and <code>grain</code>
+</td>
+<td></td>
+<td>only if it picks download</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>With <code>method = "auto"</code>, records are first counted within
+<code>geo</code>:</p>
+<table class="table">
+<thead><tr class="header">
+<th><code>grain</code></th>
+<th>search up to</th>
+<th>above that</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>&gt;= 10 km (default <code>grain = 100</code>)</td>
+<td>10,000 records</td>
+<td><code>"grid"</code></td>
+</tr>
+<tr class="even">
+<td>&lt; 10 km</td>
+<td>80,000 records</td>
+<td><code>"download"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Grid mode needs the <code>protolite</code> package; without it,
+<code>"auto"</code> uses the search.</p>
+<p>The idea is that at coarse grain a ~10 km cell is finer than the
+range map, so grid mode loses little and is much faster than retrieving
+every record; at fine grain, cells are too coarse, so every record is
+needed and large queries go through a GBIF download. The chosen method
+is printed and stored in <code>attr(x, "method")</code>. You can always
+set the method yourself: for example <code>method = "search"</code> for
+a species with 30,000 records at coarse grain, if the record-level
+filters matter more to you than the speed.</p>
+<p>In grid mode, record-level filters (<code>duplicates</code>,
+<code>centroids</code>, coordinate uncertainty from <code>grain</code>,
+…) cannot apply, because GBIF returns cells, not records;
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> warns if you changed one of them.
+<code><a href="../reference/get_range.html">get_range()</a></code> and <code><a href="../reference/obs_filter.html">obs_filter()</a></code> accept grid
+outputs like any other <code><a href="../reference/get_gbif.html">get_gbif()</a></code> output.</p>
+<div class="section level3">
+<h3 id="occurrence-search">Occurrence search<a class="anchor" aria-label="anchor" href="#occurrence-search"></a>
+</h3>
+<p><code>method = "search"</code> needs no GBIF account. Above 10,000
+records, the query is split into spatial windows built from the species’
+GBIF density map, and pages are requested two at a time. Search is
+limited to 80,000 records, to keep it reasonably fast: above that,
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> stops (or returns an empty result with
+<code>error_skip = TRUE</code>) and suggests grid or download.</p>
+</div>
+<div class="section level3">
+<h3 id="gbif-download">GBIF download<a class="anchor" aria-label="anchor" href="#gbif-download"></a>
+</h3>
+<p><code>method = "download"</code> submits one GBIF download request
+(<code><a href="https://docs.ropensci.org/rgbif/reference/occ_download.html" class="external-link">rgbif::occ_download()</a></code>), waits for it, and imports the
+result. It requires a GBIF account; <code><a href="../reference/get_gbif.html">get_gbif()</a></code> checks the
+credentials before any request. Credentials can be supplied directly as
+arguments or stored as environment variables (<code>GBIF_USER</code>,
+<code>GBIF_PWD</code>, <code>GBIF_EMAIL</code>):</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Option 1: pass credentials directly</span></span>
 <span><span class="va">obs_tiger</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span></span>
 <span>  <span class="st">"Panthera tigris"</span>,</span>
-<span>  should_use_occ_download <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"download"</span>,</span>
 <span>  occ_download_user  <span class="op">=</span> <span class="st">"my_gbif_username"</span>,</span>
 <span>  occ_download_pwd   <span class="op">=</span> <span class="st">"my_gbif_password"</span>,</span>
 <span>  occ_download_email <span class="op">=</span> <span class="st">"my@email.com"</span></span>
@@ -266,34 +399,44 @@ environment variables (<code>GBIF_USER</code>, <code>GBIF_PWD</code>,
 <span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>GBIF_EMAIL <span class="op">=</span> <span class="st">"my@email.com"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Download</span></span>
-<span><span class="va">obs_tiger</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span></span>
-<span>  <span class="st">"Panthera tigris"</span>,</span>
-<span>  should_use_occ_download <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>The <code>occ_download</code> route submits a single formal GBIF
-download request for the full extent, waits for it to complete, and
-imports the result. Unlike the default <code>occ_search</code> mode, no
-tiling is applied — the entire query is handled in one request. In
-practice, <code>occ_download</code> tends to be slower than
-<code>occ_search</code> for species with few records, since GBIF queues
-the request server-side regardless of size. It however becomes more
-pragmatic for heavy downloads or when processing many species in batch,
-where the overhead of tiling and repeated API calls would otherwise
-dominate.</p>
+<span><span class="va">obs_tiger</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Panthera tigris"</span>, method <span class="op">=</span> <span class="st">"download"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The download key and its DOI are kept with the output</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">obs_tiger</span>, <span class="st">"download_key"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">obs_tiger</span>, <span class="st">"download_doi"</span><span class="op">)</span></span></code></pre></div>
+<p>All filters apply to downloads. The <code>establishment</code> filter
+is applied by GBIF in the download request (same rule as for search:
+selected values or no value), because the download format has no
+<code>degreeOfEstablishment</code> column; for the same reason,
+<code>acceptedScientificName</code>, <code>acceptedTaxonKey</code>,
+<code>country</code>, <code>taxonomicStatus</code> and
+<code>degreeOfEstablishment</code> are <code>NA</code> in download
+outputs.</p>
+<p>GBIF queues download requests, so a download is usually slower than a
+search for species with few records, but it has no record limit and
+comes with a citable DOI. The former argument
+<code>should_use_occ_download = TRUE</code> was removed in 2.0.0: use
+<code>method = "download"</code>.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="a-terrestrial-large-extent-example">A terrestrial large-extent example<a class="anchor" aria-label="anchor" href="#a-terrestrial-large-extent-example"></a>
 </h2>
-<p><em>Bison bison</em> is another good example of a case where record
-volume becomes a practical constraint, as large extents can require more
-deliberate choices about sampling and ecoregions (e.g., occ_samp
-argument):</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Retrieve a manageable subsample per internally generated tile.</span></span>
-<span><span class="va">obs_bison</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span></span>
-<span>  sp_name <span class="op">=</span> <span class="st">"Bison bison"</span>,</span>
-<span>  occ_samp <span class="op">=</span> <span class="fl">1000</span></span>
-<span><span class="op">)</span></span>
+<p><em>Bison bison</em> is a good example of a case where record volume
+becomes a practical constraint. Count first, then let
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> choose, or choose yourself:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># How many records?</span></span>
+<span><span class="fu"><a href="../reference/get_gbif_count.html">get_gbif_count</a></span><span class="op">(</span><span class="st">"Bison bison"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Automatic choice: with the default grain = 100 km, search up to 10,000</span></span>
+<span><span class="co"># records, grid above</span></span>
+<span><span class="va">obs_bison</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Bison bison"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">obs_bison</span>, <span class="st">"method"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Grid mode explicitly: one point per occupied ~10 km cell, count in column 'n'</span></span>
+<span><span class="va">obs_bison_grid</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Bison bison"</span>, method <span class="op">=</span> <span class="st">"grid"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">obs_bison_grid</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Inspect the internal get_gbif() logic and all related names.</span></span>
 <span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Bison bison"</span>, level <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span></code></pre></div>
@@ -313,7 +456,7 @@ want one retained observation per species per cell before a downstream
 analysis.</p>
 <p>The example below uses the bundled offline GBIF-style example table
 rather than a live web query.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set</span></span>
 <span><span class="va">occ_raw</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.delim</a></span><span class="op">(</span></span>
 <span>  <span class="fu">ext_file</span><span class="op">(</span><span class="st">"occ_example_4sps.csv"</span><span class="op">)</span>,</span>
@@ -354,10 +497,11 @@ doing early.</p>
 <div class="section level2">
 <h2 id="explicit-tiling-workflows">Explicit tiling workflows<a class="anchor" aria-label="anchor" href="#explicit-tiling-workflows"></a>
 </h2>
-<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> handles tiling internally, but
+<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> builds its own search windows, so
+<code><a href="../reference/make_tiles.html">make_tiles()</a></code> is not needed for it.
 <code><a href="../reference/make_tiles.html">make_tiles()</a></code> is available when you want to create
 GBIF-ready geometry tiles yourself:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_tiles.html">make_tiles</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="op">-</span><span class="fl">20</span>, <span class="fl">40</span>, <span class="fl">0</span>, <span class="fl">60</span><span class="op">)</span>, ntiles <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">tiles</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
 <p>This is mostly useful for custom <code>rgbif</code> workflows or
@@ -366,14 +510,15 @@ explicit diagnostics of how an extent is being subdivided.</p>
 <div class="section level2">
 <h2 id="reproducible-gbif-citation">Reproducible GBIF citation<a class="anchor" aria-label="anchor" href="#reproducible-gbif-citation"></a>
 </h2>
-<p><code><a href="../reference/get_doi.html">get_doi()</a></code> wraps <code><a href="https://docs.ropensci.org/rgbif/reference/derived_dataset.html" class="external-link">rgbif::derived_dataset()</a></code> to
-register a citable GBIF-derived dataset DOI from one or more
-<code><a href="../reference/get_gbif.html">get_gbif()</a></code> outputs. It requires GBIF credentials and
-extracts the <code>datasetKey</code> column from the
-<code>getGBIF</code> object to identify the source datasets. A title,
-description, and source URL pointing to the workflow documentation are
-also required:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/get_doi.html">get_doi()</a></code> returns one citable DOI for one or more
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> outputs, whatever their method: it wraps
+<code><a href="https://docs.ropensci.org/rgbif/reference/derived_dataset.html" class="external-link">rgbif::derived_dataset()</a></code> to register a GBIF-derived
+dataset. With exactly one download output among the inputs, the derived
+dataset links back to its download DOI (also kept in
+<code>attr(x, "download_doi")</code>). This requires GBIF credentials, a
+title, a description, and a source URL pointing to the workflow
+documentation:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Need GBIF Credentials</span></span>
 <span><span class="va">doi_result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_doi.html">get_doi</a></span><span class="op">(</span></span>
 <span>  gbifs       <span class="op">=</span> <span class="va">obs_tiger</span>,</span>
@@ -384,14 +529,14 @@ also required:</p>
 <span>  pwd         <span class="op">=</span> <span class="st">"my_gbif_password"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">doi_result</span></span></code></pre></div>
-<p>Note that <code><a href="../reference/get_doi.html">get_doi()</a></code> works the same regardless of whether
-<code>obs_tiger</code> was retrieved via <code>occ_search</code> or
-<code>occ_download</code> — it reads the <code>datasetKey</code> column
-present in both outputs, counts records per source dataset, and passes
-that summary to <code><a href="https://docs.ropensci.org/rgbif/reference/derived_dataset.html" class="external-link">rgbif::derived_dataset()</a></code>. This is a small
-function, but it is scientifically important because it improves
-traceability and citation of the exact GBIF-derived datasets used in an
-analysis</p>
+<p>For a derived dataset, <code><a href="../reference/get_doi.html">get_doi()</a></code> counts records per
+source dataset — from the <code>datasetKey</code> column of search and
+download outputs, or from <code>attr(x, "datasets")</code> of grid
+outputs — and passes that summary to
+<code><a href="https://docs.ropensci.org/rgbif/reference/derived_dataset.html" class="external-link">rgbif::derived_dataset()</a></code>. Outputs of different methods can
+be combined in one call. This is a small function, but it is
+scientifically important because it improves traceability and citation
+of the exact GBIF-derived datasets used in an analysis</p>
 </div>
 <div class="section level2">
 <h2 id="take-home-message">Take-home message<a class="anchor" aria-label="anchor" href="#take-home-message"></a>
@@ -402,9 +547,10 @@ clear sequence:</p>
 <li>inspect the GBIF backbone taxon concept with
 <code><a href="../reference/get_status.html">get_status()</a></code>,</li>
 <li>count likely record volume with <code><a href="../reference/get_gbif_count.html">get_gbif_count()</a></code>,</li>
-<li>download filtered occurrences with <code><a href="../reference/get_gbif.html">get_gbif()</a></code> —
-credential-free via <code>occ_search</code> (default) or
-credential-based via <code>should_use_occ_download = TRUE</code>,</li>
+<li>retrieve filtered occurrences with <code><a href="../reference/get_gbif.html">get_gbif()</a></code> — by
+occurrence search, grid or GBIF download, chosen automatically from the
+record count and <code>grain</code> (<code>method = "auto"</code>) or
+set with <code>method</code>,</li>
 <li>optionally thin or aggregate them with
 <code><a href="../reference/obs_filter.html">obs_filter()</a></code>,</li>
 <li>cite the resulting GBIF-derived datasets with

@@ -13,6 +13,7 @@ make_ecoreg(
   path = "",
   name = "",
   format = c("SpatVector", "sf", "SpatRaster"),
+  standardize = TRUE,
   verbose = TRUE,
   ...
 )
@@ -45,6 +46,12 @@ make_ecoreg(
   `"SpatRaster"`. `"SpatRaster"` returns the raw cluster raster instead
   of converting to polygons.
 
+- standardize:
+
+  Logical. Should each layer be rescaled to mean 0 and standard
+  deviation 1 before clustering? Default is `TRUE`, so that every layer
+  weighs equally whatever its unit (e.g. degrees, millimetres, pH).
+
 - verbose:
 
   Logical. Should progress messages be printed? Default is `TRUE`.
@@ -64,7 +71,16 @@ Otherwise, writes the output to disk as a GeoTIFF or Shapefile.
 This function is useful when the packaged ecoregion layers are too
 coarse for a study area or when a custom environmental regionalization
 is needed. Clusters are created with the CLARA algorithm on the
-multivariate environmental space represented by `env`.
+multivariate environmental space represented by `env`. By default,
+layers are standardized first; without it, layers with large values
+(e.g. precipitation in mm) dominate the clustering.
+
+When `env` is projected (not longitude / latitude), the polygons
+(`"SpatVector"` and `"sf"`) are converted to longitude / latitude
+(WGS84, EPSG:4326) so that
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+can use them; the `"SpatRaster"` output keeps the projection of `env`,
+with one layer named `"EcoRegion"`.
 
 ## References
 
@@ -116,8 +132,8 @@ my_eco <- make_ecoreg(env = rst,
   nclass = 50,
   format = "sf"
 )
-#> CLARA algorithm processing... 
-#> Generating polygons... 
+#> CLARA algorithm processing...
+#> Generating polygons...
 
 # \donttest{
 # Downloading in the European Alps the observations of one plant species
@@ -127,49 +143,41 @@ obs_paed <- get_gbif(
   grain = 1
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1258 |
-#> | Kept records                  :        785 |
+#> | Total number (all records)    :       1292 |
+#> | Kept records                  :        801 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> 
-#> ...GBIF records of Paederota bonarota: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (801 records; the limit is 80,000 for a grain below 10 km)
+#> Downloading the GBIF records of Paederota bonarota...
+#> 801 records downloaded in 5.4 s
+#> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering     154       631
-#>       Duplicated records      44       587
-#>          Absence records       0       587
-#>          Basis selection      78       509
-#>  Establishment selection       0       509
-#>               Time frame       0       509
-#>        Identical records       0       509
-#>         Raster centroids       0       509
-#> 
-#> Initial records         : 785
-#> Total removed           : 276
-#> Final records (XY)      : 509
+#>          Grain filtering     156       645
+#>       Duplicated records      45       600
+#>          Absence records       0       600
+#>          Basis selection      78       522
+#>  Establishment selection       0       522
+#>               Time frame       0       522
+#>        Identical records       0       522
+#>         Raster centroids       0       522
+#> Initial records         : 801
+#> Total removed           : 279
+#> Final records (XY)      : 522
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 
 # Guard against an unavailable remote source
 if (gbif_have(obs_paed)) {
 
-# Create the range map based on:
-# - custom ecoregion at 5 x 5 km resolution
-# - smaller buffer because of regional extent
+# Create the range map based on the custom ecoregions at 5 x 5 km
+# resolution (distances adapt to the species extent)
 range_paed <- get_range(
   occ_coord = obs_paed,
   ecoreg = my_eco,
   ecoreg_name = "EcoRegion",
-  res = 0.05,
-  degrees_outlier = 0.5,
-  buff_width_point = 0.5,
-  buff_incrmt_pts_line = 0.5,
-  buff_width_polygon = 0.5
+  res = 0.05
 )
 
 # Plot
@@ -193,34 +201,8 @@ graphics::points(
 
 }
 #> ## Start of computation for species: Paederota bonarota ###
-#> 5 outlier's from 497 | proportion from total points: 1%
-#> ecoregion 1 of 27: 10
-#> ecoregion 2 of 27: 11
-#> ecoregion 3 of 27: 13
-#> ecoregion 4 of 27: 16
-#> ecoregion 5 of 27: 17
-#> ecoregion 6 of 27: 18
-#> ecoregion 7 of 27: 2
-#> ecoregion 8 of 27: 20
-#> ecoregion 9 of 27: 27
-#> ecoregion 10 of 27: 28
-#> ecoregion 11 of 27: 29
-#> ecoregion 12 of 27: 3
-#> ecoregion 13 of 27: 30
-#> ecoregion 14 of 27: 33
-#> ecoregion 15 of 27: 34
-#> ecoregion 16 of 27: 35
-#> ecoregion 17 of 27: 36
-#> ecoregion 18 of 27: 37
-#> ecoregion 19 of 27: 38
-#> ecoregion 20 of 27: 39
-#> ecoregion 21 of 27: 4
-#> ecoregion 22 of 27: 42
-#> ecoregion 23 of 27: 5
-#> ecoregion 24 of 27: 6
-#> ecoregion 25 of 27: 7
-#> ecoregion 26 of 27: 8
-#> ecoregion 27 of 27: 9
+#> 509 locations; 0 outside the ecoregions; 4 isolated (removed); extent 207 km
+#> 32 occupied ecoregion(s): buffer = 27, fill = 5
 #> ## End of computation for species: Paederota bonarota ###
 
 # }

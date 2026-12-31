@@ -67,8 +67,8 @@ It also keeps the biological interpretation clean. Each file still
 corresponds to one focal GBIF taxon key, and each range is then inferred
 with the same
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
-machinery described in Part 1:
-[`vignette("gbif-retrieval-and-taxonomy", package = "gbif.range")`](https://8ginette8.github.io/gbif.range/articles/gbif-retrieval-and-taxonomy.md).
+machinery described in Part 2:
+[`vignette("ecoregion-constrained-range-inference", package = "gbif.range")`](https://8ginette8.github.io/gbif.range/articles/ecoregion-constrained-range-inference.md).
 
 ## Example data
 
@@ -200,11 +200,6 @@ range_summary <- species_csvs_to_ranges(
   range_save_as = "rds",
   sep_in = "\t",
   overwrite = TRUE,
-  degrees_outlier = 30,
-  clust_pts_outlier = 2,
-  buff_width_point = 1,
-  buff_incrmt_pts_line = 0.1,
-  buff_width_polygon = 1,
   format = "SpatVector",
   verbose = FALSE
 )
@@ -220,10 +215,10 @@ knitr::kable(
 
 | species_name | n_points | occ_file | range_file |
 |:---|:---|:---|:---|
-| Proteles cristatus septentrionalis Rothschild, 1902 | 232 | 2433502_Proteles_cristatus_septentrionalis_Rothschild_1902.tsv | 2433502_Proteles_cristatus_septentrionalis_Rothschild_1902.rds |
-| Hyaena hyaena (Linnaeus, 1758) | 98 | 5218777_Hyaena_hyaena_Linnaeus_1758.tsv | 5218777_Hyaena_hyaena_Linnaeus_1758.rds |
-| Parahyaena brunnea (Thunberg, 1820) | 413 | 5218780_Parahyaena_brunnea_Thunberg_1820.tsv | 5218780_Parahyaena_brunnea_Thunberg_1820.rds |
-| Crocuta crocuta fisi Heller, 1914 | 5828 | 5218781_Crocuta_crocuta_fisi_Heller_1914.tsv | 5218781_Crocuta_crocuta_fisi_Heller_1914.rds |
+| Proteles cristata | 232 | 2433502_Proteles_cristata.tsv | 2433502_Proteles_cristata.rds |
+| Hyaena hyaena | 98 | 5218777_Hyaena_hyaena.tsv | 5218777_Hyaena_hyaena.rds |
+| Hyaena brunnea | 413 | 5218780_Hyaena_brunnea.tsv | 5218780_Hyaena_brunnea.rds |
+| Crocuta crocuta | 5828 | 5218781_Crocuta_crocuta.tsv | 5218781_Crocuta_crocuta.rds |
 
 Internally,
 [`species_csvs_to_ranges()`](https://8ginette8.github.io/gbif.range/reference/species_csvs_to_ranges.md)
@@ -291,9 +286,16 @@ range_summary <- species_csvs_to_ranges(
   occ_outdir = "species_occurrences_min",
   occ_save_as = "tsv",
   range_save_as = "rds",
-  overwrite = TRUE
+  overwrite = TRUE,
+  strategy = "strict"     # get_range() arguments are passed on
 )
 ```
+
+Arguments of
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+(`strategy`, `elevation`, `format`, …) are passed on to every species. A
+species that fails is skipped, with `range_file = NA` and the reason in
+the `status` column of the summary.
 
 This is the clearest batch version of the main terrestrial workflow: one
 GBIF export in, one species file per taxon, one saved range per taxon.
@@ -332,18 +334,23 @@ become obvious.
 
 If the range outputs are saved as `.rds`,
 [`read_range_rds()`](https://8ginette8.github.io/gbif.range/reference/read_range_rds.md)
-restores them as a `getRange` object with the same `init.args` and
-`rangeOutput` fields returned by
+restores them as a `getRange` object with the same `init.args`,
+`rangeOutput` and `diagnostics` fields returned by
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md),
 so they can be passed straight on to the other package functions. Note
-that `init.args$ecoreg` is not serialized and must be re-supplied before
-a restored range can be used with
-[`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md).
+that the ecoregion layer (and an elevation raster of your own) is not
+saved in the file: give it when reading, with
+`read_range_rds(file, ecoreg = eco, elevation = dem)`, and
+[`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md)
+and
+[`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
+then work as usual.
 
 ``` r
 
 # Read the first saved range to inspect its structure.
 first_range <- read_range_rds(range_summary$range_file[1])
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
 class(first_range)
 #> [1] "getRange"
 #> attr(,"package")
@@ -373,6 +380,10 @@ range_colors <- c(
 ranges <- lapply(range_summary$range_file, function(f) {
   merge_range(read_range_rds(f))
 })
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
 
 # Extent spanning the whole batch
 combined_ext <- terra::ext(ranges[[1]])
@@ -427,8 +438,8 @@ settings, ecoregions, or evaluation schemes.
 
 The third point matters scientifically, not just computationally. It
 makes parameter sensitivity analyses much cleaner, because you can rerun
-the same archived species files under alternative ecoregion layers or
-buffering choices without changing the underlying occurrence input.
+the same archived species files under other ecoregion layers or
+strategies without changing the underlying occurrence input.
 
 ## Take-home message
 

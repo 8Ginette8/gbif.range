@@ -74,37 +74,34 @@ which uses this function internally to create cross-validation folds.
 obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> 
-#> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Ailuropoda melanoleuca...
+#> 70 records downloaded in 1.6 s
+#> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       7        62
-#>       Duplicated records      13        49
-#>          Absence records       0        49
-#>          Basis selection       8        41
-#>  Establishment selection       0        41
-#>               Time frame       0        41
-#>        Identical records       0        41
-#>         Raster centroids       0        41
-#> 
-#> Initial records         : 69
+#>          Grain filtering       7        63
+#>       Duplicated records      13        50
+#>          Absence records       0        50
+#>          Basis selection       8        42
+#>  Establishment selection       0        42
+#>               Time frame       0        42
+#>        Identical records       0        42
+#>         Raster centroids       0        42
+#> Initial records         : 70
 #> Total removed           : 28
-#> Final records (XY)      : 41
+#> Final records (XY)      : 42
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
 # Guard against an unavailable remote source
 if (gbif_have(obs_am)) {
 
-# Create a vector of folds (n = 5) spatially blocked (n = 10)
+# Create a vector of folds (n = 5) spatially blocked (n = 5)
 block_am <- make_blocks(
     nfolds = 5,
     df = obs_am[, c("decimalLatitude","decimalLongitude")],

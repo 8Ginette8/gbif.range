@@ -147,9 +147,6 @@ backbone taxonomy.
 # \donttest{
 # --- 1. Default: accepted name + synonyms only ---
 tax <- get_status("Ailuropoda melanoleuca")
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax
 #>                  canonicalName    rank gbif_key
 #> 2433399 Ailuropoda melanoleuca SPECIES  2433399
@@ -170,10 +167,6 @@ tax
 # --- 2. Include infra-specific taxa (subspecies, varieties) ---
 # These are the same keys retrieved by get_gbif()
 tax_ch <- get_status("Ailuropoda melanoleuca", level = "children")
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax_ch
 #>                                  canonicalName       rank gbif_key
 #> 2433399                 Ailuropoda melanoleuca    SPECIES  2433399
@@ -200,10 +193,6 @@ tax_ch
 # --- 3. Include alternative name string representations (inspection only) ---
 # RELATED rows are not used by get_gbif()
 tax_rel <- get_status("Ailuropoda melanoleuca", level = "all")
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 tax_rel
 #>                             canonicalName       rank gbif_key
 #> 1                  Ailuropoda melanoleuca    SPECIES  2433399
@@ -265,9 +254,6 @@ tax_rel
 # --- 4. Fuzzy matching for uncertain names ---
 # sp_nameMatch = "VARIANT" for close but non-identical fuzzy matches
 get_status("Ailuropoda melanoleuca", search = FALSE)
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
 #>                  canonicalName    rank gbif_key
 #> 2433399 Ailuropoda melanoleuca SPECIES  2433399
 #> 9387176 Aeluropus melanoleucus SPECIES  9387176
@@ -294,20 +280,21 @@ valid_keys    <- tax_ch$gbif_key[tax_ch$gbif_status %in% c("ACCEPTED", "CHILDREN
 returned_keys <- unique(occ$acceptedTaxonKey)
 
 # Keys in get_status() - backbone taxa (ACCEPTED + CHILDREN)
-valid_keys
+print(valid_keys)
 
 # Keys returned by get_gbif()
-returned_keys
+print(returned_keys)
 
 # Are all occurrence keys known backbone keys?
 # FALSE indicates non-backbone entries (e.g. BOLD sequences) are present
-all(returned_keys %in% valid_keys)
+print(all(returned_keys %in% valid_keys))
 
-# Inspect non-backbone records - typically MATERIAL_SAMPLE, excluded by default
+# Inspect non-backbone records - typically MATERIAL_SAMPLE (e.g. BOLD
+# sequences), which get_gbif() keeps by default
 extra_keys <- returned_keys[!returned_keys %in% valid_keys]
-extra_keys
-occ[occ$acceptedTaxonKey %in% extra_keys,
-    c("acceptedTaxonKey", "scientificName", "basisOfRecord")]
+print(extra_keys)
+print(occ[occ$acceptedTaxonKey %in% extra_keys,
+    c("acceptedTaxonKey", "scientificName", "basisOfRecord")])
 
 # Note: not all valid_keys need to appear in returned_keys - some subspecies
 # may have no records in GBIF at all (e.g. extinct taxa) or may have been
@@ -315,9 +302,15 @@ occ[occ$acceptedTaxonKey %in% extra_keys,
 
 # --- 6. Input name flagged correctly regardless of how GBIF resolves it ---
 # sp_nameMatch = "INPUT" marks the row closest to the submitted name
-tax_ch[tax_ch$sp_nameMatch == "INPUT", ]
+print(tax_ch[tax_ch$sp_nameMatch == "INPUT", ])
 
 }
+#> [1] "2433399" "9087131" "9460321"
+#> [1]  9087131  2433399 10136860  9460321
+#> [1] FALSE
+#> [1] 10136860
+#>    acceptedTaxonKey scientificName   basisOfRecord
+#> 29         10136860   BOLD:AAE5339 MATERIAL_SAMPLE
 #>                  canonicalName    rank gbif_key
 #> 2433399 Ailuropoda melanoleuca SPECIES  2433399
 #>                               scientificName gbif_status      Genus  Family

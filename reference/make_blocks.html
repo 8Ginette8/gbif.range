@@ -14,7 +14,7 @@ cross-validation."><meta property="og:image" content="https://8ginette8.github.i
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@ cross-validation."><meta property="og:image" content="https://8ginette8.github.i
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Split Data into Approximately Balanced Folds</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/make_blocks.R" class="external-link"><code>R/make_blocks.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/make_blocks.R" class="external-link"><code>R/make_blocks.R</code></a></small>
       <div class="d-none name"><code>make_blocks.Rd</code></div>
     </div>
 
@@ -125,37 +125,34 @@ create cross-validation folds.</p></div>
 <span class="r-in"><span><span class="va">obs_am</span> <span class="op">&lt;-</span> <span class="fu"><a href="get_gbif.html">get_gbif</a></span><span class="op">(</span>sp_name <span class="op">=</span> <span class="st">"Ailuropoda melanoleuca"</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :        305 |</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         69 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :         70 |</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records according to parameters:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | spatial_issue = FALSE, has_xy = TRUE</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ...GBIF records of Ailuropoda melanoleuca: download starting...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 
-------------- #1 (100%..)               </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ...Records (XY) filtering summary:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading the GBIF records of Ailuropoda melanoleuca...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 70 records downloaded in 1.6 s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Filtering of the records with coordinates:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ---------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                     step removed remaining</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Grain filtering       7        62</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Duplicated records      13        49</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Absence records       0        49</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Basis selection       8        41</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Establishment selection       0        41</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               Time frame       0        41</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        Identical records       0        41</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         Raster centroids       0        41</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Initial records         : 69</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Grain filtering       7        63</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Duplicated records      13        50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Absence records       0        50</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Basis selection       8        42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Establishment selection       0        42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               Time frame       0        42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        Identical records       0        42</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         Raster centroids       0        42</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Initial records         : 70</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Total removed           : 28</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (XY)      : 41</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (XY)      : 42</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ---------------------------------------------</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (no XY)   : 0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Guard against an unavailable remote source</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="gbif_have.html">gbif_have</a></span><span class="op">(</span><span class="va">obs_am</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Create a vector of folds (n = 5) spatially blocked (n = 10)</span></span></span>
+<span class="r-in"><span><span class="co"># Create a vector of folds (n = 5) spatially blocked (n = 5)</span></span></span>
 <span class="r-in"><span><span class="va">block_am</span> <span class="op">&lt;-</span> <span class="fu">make_blocks</span><span class="op">(</span></span></span>
 <span class="r-in"><span>    nfolds <span class="op">=</span> <span class="fl">5</span>,</span></span>
 <span class="r-in"><span>    df <span class="op">=</span> <span class="va">obs_am</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"decimalLatitude"</span>,<span class="st">"decimalLongitude"</span><span class="op">)</span><span class="op">]</span>,</span></span>

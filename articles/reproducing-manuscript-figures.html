@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Supplementary: manuscript figures</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/vignettes/reproducing-manuscript-figures.Rmd" class="external-link"><code>vignettes/reproducing-manuscript-figures.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/vignettes/reproducing-manuscript-figures.Rmd" class="external-link"><code>vignettes/reproducing-manuscript-figures.Rmd</code></a></small>
       <div class="d-none name"><code>reproducing-manuscript-figures.Rmd</code></div>
     </div>
 
@@ -89,6 +89,12 @@ generated from the functions of this package. All chunks are set to
 <code>eval = FALSE</code>; run them locally to regenerate the figures
 from GBIF and the bundled example data — the figures shown below are
 cached, static images.</p>
+<p>These figures were made with gbif.range 1.9.x. gbif.range 2.0.0
+replaced the range method, so running this code with 2.0.0 gives
+different maps and scores (the cross-validation below keeps the 10
+spatial blocks of the manuscript with <code>nblocks = 2</code>). To
+reproduce the figures exactly, install that version:
+<code>remotes::install_version("gbif.range", "1.9.2")</code>.</p>
 <p>Note that basemaps here use a low-resolution world map bundled with
 the package, rather than the
 <code>rnaturalearth::ne_countries(scale = 10)</code> HD dataset used in

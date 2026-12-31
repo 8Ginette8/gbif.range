@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Part 0: Getting Started</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/vignettes/getting-started.Rmd" class="external-link"><code>vignettes/getting-started.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/vignettes/getting-started.Rmd" class="external-link"><code>vignettes/getting-started.Rmd</code></a></small>
       <div class="d-none name"><code>getting-started.Rmd</code></div>
     </div>
 
@@ -111,9 +111,8 @@ covers the three most common single-species workflows end to end:</p>
 using <code><a href="../reference/get_status.html">get_status()</a></code>, <code><a href="../reference/get_gbif.html">get_gbif()</a></code>, and
 <code><a href="../reference/get_range.html">get_range()</a></code> with the packaged <em>eco_terra</em>
 ecoregions,</li>
-<li>a <strong>marine</strong> example (<em>Delphinus delphis</em>)
-demonstrating the <code>occ_samp</code> sampling argument for very large
-record volumes,</li>
+<li>a <strong>marine</strong> example (<em>Delphinus delphis</em>) where
+<code><a href="../reference/get_gbif.html">get_gbif()</a></code> switches to grid mode for many records,</li>
 <li>a <strong>local</strong> example (<em>Arctostaphylos alpinus</em> in
 the European Alps) showing how to build a custom ecoregion layer with
 <code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code>.</li>
@@ -140,9 +139,6 @@ exports.</li>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"gbif.range"</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/8Ginette8/gbif.range" class="external-link">gbif.range</a></span><span class="op">)</span></span></code></pre></div>
-<p>Install with <code>build_vignettes = TRUE</code> so that
-<code>browseVignettes("gbif.range")</code> finds all workflow vignettes
-after installation.</p>
 </div>
 <div class="section level2">
 <h2 id="package-overview">Package overview<a class="anchor" aria-label="anchor" href="#package-overview"></a>
@@ -212,7 +208,17 @@ workflows</td>
 <tr class="even">
 <td><code><a href="../reference/cv_range.html">cv_range()</a></code></td>
 <td>Cross-validate a <code><a href="../reference/get_range.html">get_range()</a></code> output against its
-occurrence data</td>
+occurrence data (jackknife below 25 locations)</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/robustness_range.html">robustness_range()</a></code></td>
+<td>Stability of a <code><a href="../reference/get_range.html">get_range()</a></code> output when records are left
+out (robustness index, frequency map)</td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/read_env.html">read_env()</a></code></td>
+<td>Ready-made global environmental layers for
+<code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code>, and the elevation layer</td>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/split_gbif_by_species.html">split_gbif_by_species()</a></code></td>
@@ -257,15 +263,15 @@ used for occurrence retrieval.</p>
 </h3>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obs_pt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span>sp_name <span class="op">=</span> <span class="st">"Panthera tigris"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../reference/get_gbif.html">get_gbif()</a></code> works without GBIF credentials. It is built
-on top of <code>rgbif</code> (Chamberlain et al. 2022) and harmonizes
-the query to the accepted GBIF taxon key, applies a dynamic
-moving-window tiling strategy when the geographic extent contains more
-than 10,000 records, and runs 13 configurable post-processing filters
-based on custom logic and <code>CoordinateCleaner</code> (Zizka et
-al. 2019). The function originates from the occurrence retrieval
-workflow first employed in Chauvier et al. (2021, <em>Ecological
-Monographs</em>).</p>
+<p>With the default settings, <code><a href="../reference/get_gbif.html">get_gbif()</a></code> needs no GBIF
+account. It is built on top of <code>rgbif</code> and the GBIF APIs
+(Chamberlain et al. 2022), harmonizes the query to the accepted GBIF
+taxon key, picks a retrieval method (occurrence search, grid or GBIF
+download) from the number of records and the study <code>grain</code>
+(see Part 1), and runs 13 configurable post-processing filters based on
+custom logic and <code>CoordinateCleaner</code> (Zizka et al. 2019). The
+function originates from the occurrence retrieval workflow first
+employed in Chauvier et al. (2021, <em>Ecological Monographs</em>).</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">countries</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">vect</a></span><span class="op">(</span></span>
 <span>  <span class="fu">ext_file</span><span class="op">(</span><span class="st">"world_countries.shp"</span><span class="op">)</span></span>
@@ -284,21 +290,19 @@ cleaning.</p>
 <div class="section level3">
 <h3 id="build-the-range-map">Build the range map<a class="anchor" aria-label="anchor" href="#build-the-range-map"></a>
 </h3>
-<p><code><a href="../reference/get_range.html">get_range()</a></code> implements the ecoregion-constrained range
-inference algorithm originally developed by Hagen et al. (2019) and can
-accept any types of observations as long as
-’decimalLongitude<code>,</code>decimalLatitude` columns are valid:</p>
+<p><code><a href="../reference/get_range.html">get_range()</a></code> implements ecoregion-constrained range
+inference, an idea originally developed by Hagen et al. (2019), and
+accepts any observations with valid <code>decimalLongitude</code>,
+<code>decimalLatitude</code> columns:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Download and read the packaged terrestrial ecoregions (The Nature Conservancy 2009)</span></span>
 <span><span class="va">eco_terra</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_ecoreg.html">read_ecoreg</a></span><span class="op">(</span>ecoreg_name <span class="op">=</span> <span class="st">"eco_terra"</span>, save_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Range (default)</span></span>
+<span><span class="co"># Range (default strategy: "balanced")</span></span>
 <span><span class="va">range_tiger</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span></span>
 <span>  occ_coord <span class="op">=</span> <span class="va">obs_pt</span>,</span>
 <span>  ecoreg <span class="op">=</span> <span class="va">eco_terra</span>,</span>
 <span>  ecoreg_name <span class="op">=</span> <span class="st">"ECO_NAME"</span>,</span>
-<span>  degrees_outlier <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  clust_pts_outlier <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  format <span class="op">=</span> <span class="st">"SpatVector"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -307,23 +311,25 @@ accept any types of observations as long as
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_tiger</span><span class="op">$</span><span class="va">rangeOutput</span>, col <span class="op">=</span> <span class="st">"#238b45"</span>,</span>
 <span>            add <span class="op">=</span> <span class="cn">TRUE</span>, axes <span class="op">=</span> <span class="cn">FALSE</span>, legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 <p><img src="../reference/figures/Part0_plot2.png" class="r-plt" alt="" width="100%"></p>
-<p><code>degrees_outlier</code> and <code>clust_pts_outlier</code>
-control how isolated clusters of observations are handled before the
-ecoregion lookup. Increasing either parameter produces a more
-conservative range that excludes more distant clusters; the defaults
-(~550 km and ~440 km respectively) already removed the most obvious
-anomalies in Europe, the U.S., and South Africa for this example. Note
-that default parameters are usually recommended for creating range at
-the global scale — see the <em>“Tuning the main range arguments”</em>
-section of
-<code><a href="../articles/ecoregion-constrained-range-inference.html">vignette("ecoregion-constrained-range-inference")</a></code>.</p>
+<p>All distances adapt to the species: isolated records far from the
+rest (relative to the species extent) are removed, and each occupied
+ecoregion receives a buffer, a fill or the whole ecoregion, set by how
+many records it holds. <code>strategy</code> (<code>"strict"</code>,
+<code>"balanced"</code>, <code>"inclusive"</code>) sets how far the
+range may extend beyond the records (see Part 2), and
+<code>range_tiger$diagnostics</code> gives a short summary of what was
+done — see
+<code><a href="../articles/ecoregion-constrained-range-inference.html">vignette("ecoregion-constrained-range-inference")</a></code>. To
+reproduce results of gbif.range &lt; 2.0.0, whose method was replaced,
+install that version:
+<code>remotes::install_version("gbif.range", "1.9.2")</code>.</p>
 <p>Optionally, <code>format</code> controls the geometry type of the
 output range. Three are available: <code>SpatVector</code>,
 <code>sf</code>, and <code>SpatRaster</code>. If polygons, then
 <code>merge_range</code> can be optionally used to aggregate the
 geometry:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/merge_range.html">merge_range</a></span><span class="op">(</span><span class="va">range_tiger</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"#238b45"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu"><a href="../reference/merge_range.html">merge_range</a></span><span class="op">(</span><span class="va">range_tiger</span><span class="op">)</span>, col <span class="op">=</span> <span class="st">"#238b45"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="../reference/figures/Part0_plot3.png" class="r-plt" alt="" width="50%"></p>
 <p>By default, the range output has its number of features defined by
 <code>ecoreg_name</code> for exploratory purposes. If not needed,
@@ -334,42 +340,49 @@ polygon.</p>
 <div class="section level2">
 <h2 id="marine-example-delphinus-delphis">Marine example: <em>Delphinus delphis</em><a class="anchor" aria-label="anchor" href="#marine-example-delphinus-delphis"></a>
 </h2>
-<p>For species with very large GBIF footprints, <code>occ_samp</code>
-extracts a subsample of <em>n</em> observations per geographic tile
-rather than retrieving all available records. This trades completeness
-for speed and is appropriate for exploratory analysis or very
-broad-extent range inference.</p>
-<p><strong>Note:</strong> that the download takes longer without
-<code>occ_samp</code>. Although giving <strong>less precise
-observational distribution</strong>, <code>occ_samp</code> allows
-extracting a <strong>subsample of <em>n</em> GBIF observations</strong>
-per created tile over the study area.</p>
+<p>For species with many GBIF records, <code><a href="../reference/get_gbif.html">get_gbif()</a></code> switches
+method on its own. With the default <code>grain = 100</code> (km),
+<code>method = "auto"</code> uses the occurrence search up to 10,000
+records and <strong>grid mode</strong> above: one point per occupied ~10
+km cell of the GBIF density map, with the number of records in column
+<code>n</code>. At this grain a ~10 km cell is much finer than the range
+map, so little is lost, and the retrieval is much faster than fetching
+every record.</p>
+<p><strong>Note:</strong> record-level filters (<code>duplicates</code>,
+<code>centroids</code>, coordinate uncertainty, …) cannot apply to grid
+cells. Use <code>method = "search"</code> (up to 80,000 records) or
+<code>method = "download"</code> (GBIF account needed) if you need every
+record; see Part 1.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 1000 observations per tile — faster, but less spatially complete</span></span>
-<span><span class="va">obs_dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Delphinus delphis"</span>, occ_samp <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># Automatic choice of method (grid for many records at grain = 100 km)</span></span>
+<span><span class="va">obs_dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span><span class="st">"Delphinus delphis"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="st">"method"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># level = "all" includes doubtful or provisional names for manual inspection</span></span>
 <span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Delphinus delphis"</span>, level <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Build range maps at three levels of ecoregion detail</span></span>
-<span><span class="va">eco_marine</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_ecoreg.html">read_ecoreg</a></span><span class="op">(</span>ecoreg_name <span class="op">=</span> <span class="st">"eco_marine"</span>, save_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">range_dd1</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_marine</span>, <span class="st">"ECOREGION"</span><span class="op">)</span></span>
-<span><span class="va">range_dd2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_marine</span>, <span class="st">"PROVINCE"</span><span class="op">)</span></span>
-<span><span class="va">range_dd3</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_marine</span>, <span class="st">"REALM"</span><span class="op">)</span></span>
+<span><span class="co"># eco_hd_marine covers coastal ecoregions and the open ocean, and the range</span></span>
+<span><span class="co"># is cut to the sea</span></span>
+<span><span class="va">eco_sea</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_ecoreg.html">read_ecoreg</a></span><span class="op">(</span>ecoreg_name <span class="op">=</span> <span class="st">"eco_hd_marine"</span>, save_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">range_dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_sea</span>, <span class="st">"PROVINC"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Plot the coarsest result</span></span>
+<span><span class="co"># Plot</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">countries</span>, col <span class="op">=</span> <span class="st">"#bcbddc"</span><span class="op">)</span></span>
-<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_dd1</span><span class="op">$</span><span class="va">rangeOutput</span>, col <span class="op">=</span> <span class="st">"#238b45"</span>,</span>
+<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_dd</span><span class="op">$</span><span class="va">rangeOutput</span>, col <span class="op">=</span> <span class="st">"#238b45"</span>,</span>
 <span>            add <span class="op">=</span> <span class="cn">TRUE</span>, axes <span class="op">=</span> <span class="cn">FALSE</span>, legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">obs_dd</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"decimalLongitude"</span>, <span class="st">"decimalLatitude"</span><span class="op">)</span><span class="op">]</span>,</span>
-<span>       pch <span class="op">=</span> <span class="fl">20</span>, col <span class="op">=</span> <span class="st">"#99340470"</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<span>       pch <span class="op">=</span> <span class="fl">20</span>, col <span class="op">=</span> <span class="st">"#99340470"</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
 <p><img src="../reference/figures/Part0_plot4.png" class="r-plt" alt="" width="100%"></p>
-<p>The three range levels (<code>"ECOREGION"</code>,
-<code>"PROVINCE"</code>, <code>"REALM"</code>) produce similar results
-here because most observations are near the coast. Because only a marine
-subsample was retrieved, the resulting map closely follows the GBIF
-sampling pattern. Increasing or removing <code>occ_samp</code> would
-produce a more complete distributional estimate.</p>
+<p><code>eco_hd_marine</code> is built for marine species:
+<code><a href="../reference/read_ecoreg.html">read_ecoreg()</a></code> returns its polygons not clipped to the
+coast, so records on the shore are kept, together with the coast-clipped
+polygons that <code><a href="../reference/get_range.html">get_range()</a></code> uses to cut the final range to
+the sea. Coarser levels such as <code>"REALM"</code> are possible, and
+<code>"ECOREGION"</code> also works, with open-ocean polygons named
+<code>"unnamed_&lt;row&gt;"</code>. The resulting map follows the GBIF
+sampling pattern: it can only cover areas where records exist. This
+takes a few minutes; for coastal species, <code>eco_marine</code> is
+much faster.</p>
 </div>
 <div class="section level2">
 <h2 id="available-ecoregions">Available ecoregions<a class="anchor" aria-label="anchor" href="#available-ecoregions"></a>
@@ -404,21 +417,23 @@ are:</p>
 </tr>
 <tr class="even">
 <td>
-<code>eco_marine</code> — marine</td>
+<code>eco_hd_marine</code> — marine ecoregions and pelagic provinces
+(recommended for marine species)</td>
+<td>
+<code>"ECOREGION"</code> (no names in the open ocean),
+<code>"PROVINC"</code>, <code>"REALM"</code>
+</td>
+<td>Spalding et al. (2007, 2012); The Nature Conservancy (2012)</td>
+</tr>
+<tr class="odd">
+<td>
+<code>eco_marine</code> — marine coastal ecoregions (no open
+ocean)</td>
 <td>
 <code>"ECOREGION"</code>, <code>"PROVINCE"</code>,
 <code>"REALM"</code>
 </td>
 <td>Spalding et al. (2007); The Nature Conservancy (2012)</td>
-</tr>
-<tr class="odd">
-<td>
-<code>eco_hd_marine</code> — high-detail marine coastlines</td>
-<td>
-<code>"ECOREGION"</code>, <code>"PROVINCE"</code>,
-<code>"REALM"</code>
-</td>
-<td>Spalding et al. (2007, 2012); The Nature Conservancy (2012)</td>
 </tr>
 <tr class="even">
 <td>
@@ -432,7 +447,7 @@ are:</p>
 polygon object as <code>ecoreg</code> — including habitat maps,
 expert-defined units, or bioregions from species composition data
 (Denelle et al. 2025) — as long as it has a named character column for
-<code>ecoreg_name</code>. See Part 1 for full details on both.</p>
+<code>ecoreg_name</code>. See Part 2 for full details on both.</p>
 </div>
 <div class="section level2">
 <h2 id="local-example-custom-ecoregions-with-make_ecoreg">Local example: custom ecoregions with
@@ -446,29 +461,24 @@ structured raster variable can be used as input — not just climate
 layers.</p>
 <p>The example below first illustrates what a <code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code>
 output looks like with 10 classes over the European Alps, using two
-CHELSA bioclimatic layers (Karger et al. 2017) — mean annual temperature
-(bio1) and annual precipitation (bio12) at 5 × 5 km resolution:</p>
+CHELSA climate layers of <code><a href="../reference/read_env.html">read_env()</a></code> (Karger et al. 2017):
+mean annual temperature and annual precipitation, at ~5 km:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">bio</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu">ext_file</span><span class="op">(</span><span class="st">"rst.tif"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">eco_eg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_ecoreg.html">make_ecoreg</a></span><span class="op">(</span>env <span class="op">=</span> <span class="va">bio</span>, nclass <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">alps</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">vect</a></span><span class="op">(</span><span class="fu">ext_file</span><span class="op">(</span><span class="st">"shp_lonlat.shp"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">clim_alps</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_env.html">read_env</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1"</span>, <span class="st">"bio12"</span><span class="op">)</span>, extent <span class="op">=</span> <span class="va">alps</span><span class="op">)</span></span>
+<span><span class="va">eco_eg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_ecoreg.html">make_ecoreg</a></span><span class="op">(</span><span class="va">clim_alps</span>, nclass <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">eco_eg</span>, col <span class="op">=</span> <span class="fu">grDevices</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">rainbow</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="../reference/figures/Part0_plot5.png" class="r-plt" alt="" width="70%"></p>
 <p>For a real regional analysis, more classes are appropriate. The full
 workflow with 200 classes and <em>Arctostaphylos alpinus</em>:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Two CHELSA bioclimatic layers for the European Alps at 5 x 5 km resolution</span></span>
-<span><span class="va">bio</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu">ext_file</span><span class="op">(</span><span class="st">"rst.tif"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 200 ecoregion classes</span></span>
-<span><span class="va">my_eco</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_ecoreg.html">make_ecoreg</a></span><span class="op">(</span>env <span class="op">=</span> <span class="va">bio</span>, nclass <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="co"># 200 ecoregion classes from the same climate layers</span></span>
+<span><span class="va">my_eco</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/make_ecoreg.html">make_ecoreg</a></span><span class="op">(</span><span class="va">clim_alps</span>, nclass <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Download Arctostaphylos alpinus within the Alps bounding box</span></span>
-<span><span class="va">shp_lonlat</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/vect.html" class="external-link">vect</a></span><span class="op">(</span></span>
-<span>  <span class="fu">ext_file</span><span class="op">(</span><span class="st">"shp_lonlat.shp"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
 <span><span class="va">obs_arcto</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_gbif.html">get_gbif</a></span><span class="op">(</span></span>
 <span>  sp_name <span class="op">=</span> <span class="st">"Arctostaphylos alpinus"</span>,</span>
-<span>  geo     <span class="op">=</span> <span class="va">shp_lonlat</span>,</span>
+<span>  geo     <span class="op">=</span> <span class="va">alps</span>,</span>
 <span>  grain   <span class="op">=</span> <span class="fl">1</span>            <span class="co"># 1 km precision — appropriate for a local extent</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -478,16 +488,11 @@ workflow with 200 classes and <em>Arctostaphylos alpinus</em>:</p>
 <span>  ecoreg               <span class="op">=</span> <span class="va">my_eco</span>,</span>
 <span>  ecoreg_name          <span class="op">=</span> <span class="st">"EcoRegion"</span>,</span>
 <span>  res                  <span class="op">=</span> <span class="fl">0.05</span>,        <span class="co"># 5 x 5 km output resolution</span></span>
-<span>  degrees_outlier      <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  clust_pts_outlier    <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>  buff_width_point     <span class="op">=</span> <span class="fl">4</span>,</span>
-<span>  buff_incrmt_pts_line <span class="op">=</span> <span class="fl">0.5</span>,</span>
-<span>  buff_width_polygon   <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  format <span class="op">=</span> <span class="st">"SpatRaster"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Plot</span></span>
-<span><span class="va">alps_shp</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/crop.html" class="external-link">crop</a></span><span class="op">(</span><span class="va">countries</span>, <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="va">bio</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">alps_shp</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/crop.html" class="external-link">crop</a></span><span class="op">(</span><span class="va">countries</span>, <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="va">clim_alps</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">alps_shp</span>, col <span class="op">=</span> <span class="st">"#bcbddc"</span><span class="op">)</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_arcto</span><span class="op">$</span><span class="va">rangeOutput</span>,</span>
 <span>  add <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -498,20 +503,12 @@ workflow with 200 classes and <em>Arctostaphylos alpinus</em>:</p>
 <span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">obs_arcto</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"decimalLongitude"</span>, <span class="st">"decimalLatitude"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>       pch <span class="op">=</span> <span class="fl">20</span>, col <span class="op">=</span> <span class="st">"#99340470"</span>, cex <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 <p><img src="../reference/figures/Part0_plot6.png" class="r-plt" alt="" width="70%"></p>
-<p>Three design choices matter here. First, <code>grain = 1</code> keeps
+<p>Two design choices matter here. First, <code>grain = 1</code> keeps
 only records with coordinate uncertainty ≤ 1 km; at larger scales the
 default 100 km grain is appropriate, but for a small alpine extent it
 would retain too many imprecise records. Second, the <code>res</code>
-argument sets the output raster resolution, which can be as fine as the
-input environmental layers allow. Third, the outlier and buffer
-parameters above were left at their defaults, which is appropriate here
-because <em>Arctostaphylos alpinus</em> occurs broadly across the Alps
-and Europe wherever conditions are suitable. For species with a more
-spatially restricted or biogeographically constrained distribution,
-these parameters often need tightening — see the <em>“Tuning the main
-range arguments”</em> section of
-<code><a href="../articles/ecoregion-constrained-range-inference.html">vignette("ecoregion-constrained-range-inference")</a></code> for a
-worked example.</p>
+argument sets the output raster resolution, which can be about as fine
+as the climate layers (~5 km).</p>
 </div>
 <div class="section level2">
 <h2 id="large-downloaded-gbif-tables">Large downloaded GBIF tables<a class="anchor" aria-label="anchor" href="#large-downloaded-gbif-tables"></a>
@@ -565,9 +562,11 @@ depth:</p>
 <code><a href="../reference/make_tiles.html">make_tiles()</a></code> and <code><a href="../reference/get_doi.html">get_doi()</a></code>.</li>
 <li>Part 2:
 <code><a href="../articles/ecoregion-constrained-range-inference.html">vignette("ecoregion-constrained-range-inference", package = "gbif.range")</a></code>
-— <code><a href="../reference/get_range.html">get_range()</a></code>, the packaged and custom ecoregion options,
-<code><a href="../reference/merge_range.html">merge_range()</a></code>, and the evaluation functions
-<code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/evaluate_range.html">evaluate_range()</a></code>.</li>
+— <code><a href="../reference/get_range.html">get_range()</a></code>, strategies, sparse data, the elevation
+filter, the packaged and custom ecoregion options
+(<code><a href="../reference/read_env.html">read_env()</a></code>, <code><a href="../reference/make_ecoreg.html">make_ecoreg()</a></code>),
+<code><a href="../reference/merge_range.html">merge_range()</a></code>, and the checks <code><a href="../reference/cv_range.html">cv_range()</a></code>,
+<code><a href="../reference/robustness_range.html">robustness_range()</a></code> and <code><a href="../reference/evaluate_range.html">evaluate_range()</a></code>.</li>
 <li>Part 3:
 <code><a href="../articles/large-downloaded-gbif-tables.html">vignette("large-downloaded-gbif-tables", package = "gbif.range")</a></code>
 — the disk-based batch workflow built around

@@ -14,7 +14,7 @@ can be used directly in get_range()."><meta property="og:image" content="https:/
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -44,7 +44,7 @@ can be used directly in get_range()."><meta property="og:image" content="https:/
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build Custom Ecoregions from Environmental Layers</h1>
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/R/make_ecoreg.R" class="external-link"><code>R/make_ecoreg.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/R/make_ecoreg.R" class="external-link"><code>R/make_ecoreg.R</code></a></small>
       <div class="d-none name"><code>make_ecoreg.Rd</code></div>
     </div>
 
@@ -61,6 +61,7 @@ can be used directly in <code><a href="get_range.html">get_range()</a></code>.</
 <span>  path <span class="op">=</span> <span class="st">""</span>,</span>
 <span>  name <span class="op">=</span> <span class="st">""</span>,</span>
 <span>  format <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SpatVector"</span>, <span class="st">"sf"</span>, <span class="st">"SpatRaster"</span><span class="op">)</span>,</span>
+<span>  standardize <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -95,6 +96,12 @@ Leave empty to return the result directly.</p></dd>
 raw cluster raster instead of converting to polygons.</p></dd>
 
 
+<dt id="arg-standardize">standardize<a class="anchor" aria-label="anchor" href="#arg-standardize"></a></dt>
+<dd><p>Logical. Should each layer be rescaled to mean 0 and
+standard deviation 1 before clustering? Default is <code>TRUE</code>, so that every
+layer weighs equally whatever its unit (e.g. degrees, millimetres, pH).</p></dd>
+
+
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical. Should progress messages be printed? Default is
 <code>TRUE</code>.</p></dd>
@@ -114,7 +121,14 @@ Otherwise, writes the output to disk as a GeoTIFF or Shapefile.</p>
     <p>This function is useful when the packaged ecoregion layers are too
 coarse for a study area or when a custom environmental regionalization is
 needed. Clusters are created with the CLARA algorithm on the multivariate
-environmental space represented by <code>env</code>.</p>
+environmental space represented by <code>env</code>. By default, layers are
+standardized first; without it, layers with large values (e.g. precipitation
+in mm) dominate the clustering.</p>
+<p>When <code>env</code> is projected (not longitude / latitude), the polygons
+(<code>"SpatVector"</code> and <code>"sf"</code>) are converted to longitude / latitude
+(WGS84, EPSG:4326) so that <code><a href="get_range.html">get_range()</a></code> can use them; the
+<code>"SpatRaster"</code> output keeps the projection of <code>env</code>, with one
+layer named <code>"EcoRegion"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -161,8 +175,8 @@ ecoregion layer produced here.</p></div>
 <span class="r-in"><span>  nclass <span class="op">=</span> <span class="fl">50</span>,</span></span>
 <span class="r-in"><span>  format <span class="op">=</span> <span class="st">"sf"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> CLARA algorithm processing... </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Generating polygons... </span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> CLARA algorithm processing...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Generating polygons...</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># Downloading in the European Alps the observations of one plant species</span></span></span>
@@ -172,49 +186,41 @@ ecoregion layer produced here.</p></div>
 <span class="r-in"><span>  grain <span class="op">=</span> <span class="fl">1</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :       1258 |</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :        785 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Total number (all records)    :       1292 |</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records                  :        801 |</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> |--------------------------------------------|</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | Kept records according to parameters:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ...GBIF records of Paederota bonarota: download starting...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 
-------------- #1 (100%..)               </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ...Records (XY) filtering summary:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Automatic choice: method = "search" (801 records; the limit is 80,000 for a grain below 10 km)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading the GBIF records of Paederota bonarota...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 801 records downloaded in 5.4 s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Filtering of the records with coordinates:</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ----------------------------------------------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                     step removed remaining</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Grain filtering     154       631</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       Duplicated records      44       587</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Absence records       0       587</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Basis selection      78       509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Establishment selection       0       509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               Time frame       0       509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        Identical records       0       509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         Raster centroids       0       509</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Initial records         : 785</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Total removed           : 276</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (XY)      : 509</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Grain filtering     156       645</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       Duplicated records      45       600</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Absence records       0       600</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          Basis selection      78       522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Establishment selection       0       522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               Time frame       0       522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        Identical records       0       522</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         Raster centroids       0       522</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Initial records         : 801</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Total removed           : 279</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (XY)      : 522</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ----------------------------------------------</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Final records (no XY)   : 0</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Guard against an unavailable remote source</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="gbif_have.html">gbif_have</a></span><span class="op">(</span><span class="va">obs_paed</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Create the range map based on:</span></span></span>
-<span class="r-in"><span><span class="co"># - custom ecoregion at 5 x 5 km resolution</span></span></span>
-<span class="r-in"><span><span class="co"># - smaller buffer because of regional extent</span></span></span>
+<span class="r-in"><span><span class="co"># Create the range map based on the custom ecoregions at 5 x 5 km</span></span></span>
+<span class="r-in"><span><span class="co"># resolution (distances adapt to the species extent)</span></span></span>
 <span class="r-in"><span><span class="va">range_paed</span> <span class="op">&lt;-</span> <span class="fu"><a href="get_range.html">get_range</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  occ_coord <span class="op">=</span> <span class="va">obs_paed</span>,</span></span>
 <span class="r-in"><span>  ecoreg <span class="op">=</span> <span class="va">my_eco</span>,</span></span>
 <span class="r-in"><span>  ecoreg_name <span class="op">=</span> <span class="st">"EcoRegion"</span>,</span></span>
-<span class="r-in"><span>  res <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
-<span class="r-in"><span>  degrees_outlier <span class="op">=</span> <span class="fl">0.5</span>,</span></span>
-<span class="r-in"><span>  buff_width_point <span class="op">=</span> <span class="fl">0.5</span>,</span></span>
-<span class="r-in"><span>  buff_incrmt_pts_line <span class="op">=</span> <span class="fl">0.5</span>,</span></span>
-<span class="r-in"><span>  buff_width_polygon <span class="op">=</span> <span class="fl">0.5</span></span></span>
+<span class="r-in"><span>  res <span class="op">=</span> <span class="fl">0.05</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Plot</span></span></span>
@@ -238,34 +244,8 @@ ecoregion layer produced here.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ## Start of computation for species: Paederota bonarota ###</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 5 outlier's from 497 | proportion from total points: 1%</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 1 of 27: 10</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 2 of 27: 11</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 3 of 27: 13</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 4 of 27: 16</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 5 of 27: 17</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 6 of 27: 18</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 7 of 27: 2</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 8 of 27: 20</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 9 of 27: 27</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 10 of 27: 28</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 11 of 27: 29</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 12 of 27: 3</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 13 of 27: 30</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 14 of 27: 33</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 15 of 27: 34</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 16 of 27: 35</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 17 of 27: 36</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 18 of 27: 37</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 19 of 27: 38</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 20 of 27: 39</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 21 of 27: 4</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 22 of 27: 42</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 23 of 27: 5</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 24 of 27: 6</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 25 of 27: 7</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 26 of 27: 8</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> ecoregion 27 of 27: 9</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 509 locations; 0 outside the ecoregions; 4 isolated (removed); extent 207 km</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 32 occupied ecoregion(s): buffer = 27, fill = 5</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> ## End of computation for species: Paederota bonarota ###</span>
 <span class="r-plt img"><img src="make_ecoreg-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

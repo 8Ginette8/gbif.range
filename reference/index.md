@@ -34,6 +34,9 @@ Build and evaluate ecoregion-constrained range maps
 - [`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md)
   : Evaluate a Range Map by Cross-Validation
 
+- [`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
+  : Robustness of a Range Map to Resampling
+
 - [`merge_range()`](https://8ginette8.github.io/gbif.range/reference/merge_range.md)
   : Merge the polygons of a species range map
 
@@ -43,8 +46,7 @@ Build and evaluate ecoregion-constrained range maps
 - [`make_blocks()`](https://8ginette8.github.io/gbif.range/reference/make_blocks.md)
   : Split Data into Approximately Balanced Folds
 
-- [`getRange-class`](https://8ginette8.github.io/gbif.range/reference/getRange-class.md)
-  [`getRange`](https://8ginette8.github.io/gbif.range/reference/getRange-class.md)
+- [`show(`*`<getRange>`*`)`](https://8ginette8.github.io/gbif.range/reference/getRange-class.md)
   :
 
   Reference Class for
@@ -59,6 +61,10 @@ Load, download, or create ecoregion layers
   : Read an Ecoregion Layer
 - [`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md)
   : Build Custom Ecoregions from Environmental Layers
+- [`read_env()`](https://8ginette8.github.io/gbif.range/reference/read_env.md)
+  : Read Global Environmental Layers
+- [`env_list`](https://8ginette8.github.io/gbif.range/reference/env_list.md)
+  : Metadata for Downloadable Environmental Layers
 - [`get_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/get_ecoreg.md)
   : Download Ecoregion Layers
 - [`check_and_get_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/check_and_get_ecoreg.md)

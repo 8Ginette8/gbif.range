@@ -17,13 +17,18 @@ and
 (3) load packaged ecoregions with
 [`read_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/read_ecoreg.md)
 or create custom ones with
-[`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md),
+[`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md)
+(from layers of
+[`read_env()`](https://8ginette8.github.io/gbif.range/reference/read_env.md)),
 (4) build range maps with
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md),
-and (5) evaluate those maps with
-[`evaluate_range()`](https://8ginette8.github.io/gbif.range/reference/evaluate_range.md)
+optionally clipped to the records' elevation band, and (5) check those
+maps with
+[`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md)
+(jackknife with few records),
+[`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
 or
-[`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md).
+[`evaluate_range()`](https://8ginette8.github.io/gbif.range/reference/evaluate_range.md).
 
 Additional helpers include
 [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
@@ -96,8 +101,8 @@ env <- c(r1, r2)
 
 # Derive custom ecoregions and define a small occurrence table in memory.
 eco <- make_ecoreg(env = env, nclass = 4)
-#> CLARA algorithm processing... 
-#> Generating polygons... 
+#> CLARA algorithm processing...
+#> Generating polygons...
 occ <- data.frame(
   decimalLongitude = c(0.5, 1.2, 2.4, 3.6, 2.8, 6.0, 7.2, 7.4, 7.6, 8.8),
   decimalLatitude = c(1.0, 0.1, 2.3, 2.5, 2.7, 5.0, 7.1, 7.3, 6.5, 7.7)
@@ -124,30 +129,27 @@ graphics::points(occ, pch = 4)
 obs <- get_gbif("Ailuropoda melanoleuca")
 #> |--------------------------------------------|
 #> | Total number (all records)    :        305 |
-#> | Kept records                  :         69 |
+#> | Kept records                  :         70 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE
-#> 
-#> ...GBIF records of Ailuropoda melanoleuca: download starting...
-#> 
-------------- #1 (100%..)               
-#> 
-#> ...Records (XY) filtering summary:
+#> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
+#> Downloading the GBIF records of Ailuropoda melanoleuca...
+#> 70 records downloaded in 1.6 s
+#> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering       7        62
-#>       Duplicated records      13        49
-#>          Absence records       0        49
-#>          Basis selection       8        41
-#>  Establishment selection       0        41
-#>               Time frame       0        41
-#>        Identical records       0        41
-#>         Raster centroids       0        41
-#> 
-#> Initial records         : 69
+#>          Grain filtering       7        63
+#>       Duplicated records      13        50
+#>          Absence records       0        50
+#>          Basis selection       8        42
+#>  Establishment selection       0        42
+#>               Time frame       0        42
+#>        Identical records       0        42
+#>         Raster centroids       0        42
+#> Initial records         : 70
 #> Total removed           : 28
-#> Final records (XY)      : 41
+#> Final records (XY)      : 42
 #> ---------------------------------------------
 #> Final records (no XY)   : 0
 
@@ -164,7 +166,7 @@ obs <- obs[!is.na(obs$year), ]
 
 # Inspect the GBIF backbone interpretation used by the package.
 status <- get_status("Ailuropoda melanoleuca")
-status
+print(status)
 
 # Build the range.
 panda_range <- get_range(
@@ -187,15 +189,24 @@ graphics::points(
 )
 
 }
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
-#> Warning: name_usage() works by default with the out-of-date GBIF Backbone Taxonomy. Consider using rcol::col_usage() instead.
+#>                  canonicalName    rank gbif_key
+#> 2433399 Ailuropoda melanoleuca SPECIES  2433399
+#> 9387176 Aeluropus melanoleucus SPECIES  9387176
+#> 9379787 Ailuropus melanoleucus SPECIES  9379787
+#> 7888034     Ursus melanoleucus SPECIES  7888034
+#>                               scientificName gbif_status      Genus  Family
+#> 2433399 Ailuropoda melanoleuca (David, 1869)    ACCEPTED Ailuropoda Ursidae
+#> 9387176 Aeluropus melanoleucus (David, 1869)     SYNONYM Ailuropoda Ursidae
+#> 9379787 Ailuropus melanoleucus (David, 1869)     SYNONYM Ailuropoda Ursidae
+#> 7888034       Ursus melanoleucus David, 1869     SYNONYM Ailuropoda Ursidae
+#>             Order    Class   Phylum IUCN_status sp_nameMatch
+#> 2433399 Carnivora Mammalia Chordata  VULNERABLE        INPUT
+#> 9387176 Carnivora Mammalia Chordata  VULNERABLE        EXACT
+#> 9379787 Carnivora Mammalia Chordata  VULNERABLE        EXACT
+#> 7888034 Carnivora Mammalia Chordata  VULNERABLE        EXACT
 #> ## Start of computation for species: Ailuropoda melanoleuca ###
-#> 3 outlier's from 29 | proportion from total points: 10%
-#> ecoregion 1 of 4: Daba Mountains Evergreen Forests
-#> ecoregion 2 of 4: Qin Ling Mountains Deciduous Forests
-#> ecoregion 3 of 4: Qionglai-Minshan Conifer Forests
-#> ecoregion 4 of 4: Southeast Tibet Shrublands And Meadows
+#> 29 locations; 1 outside the ecoregions; 2 isolated (removed); extent 757 km
+#> 4 occupied ecoregion(s): buffer = 3, fill = 1
 #> ## End of computation for species: Ailuropoda melanoleuca ###
 
 
@@ -229,7 +240,7 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     verbose = FALSE
   )
 
-  split_summary[, c("species_name", "n_records", "species_file")]
+  print(split_summary[, c("species_name", "n_records", "species_file")])
 
   # The batch step resolves "eco_terra" with read_ecoreg(), so it needs the
   # remote source to be reachable.
@@ -245,16 +256,11 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  range_summary[, c("species_name", "n_points", "range_file")]
+  print(range_summary[, c("species_name", "n_points", "range_file")])
 
   # Read the saved ranges back from disk and plot both species together.
   range_one <- read_range_rds(range_summary$range_file[1])
@@ -273,6 +279,20 @@ if (requireNamespace("data.table", quietly = TRUE)) {
 
   }
 }
+#>      species_name n_records
+#> 2 Crocuta crocuta        20
+#> 1   Hyaena hyaena        20
+#>                                                                        species_file
+#> 2 /tmp/RtmpcfroBu/gbif_pkg_split/occurrences_speciesKey_5218781_Crocuta_crocuta.csv
+#> 1   /tmp/RtmpcfroBu/gbif_pkg_split/occurrences_speciesKey_5218777_Hyaena_hyaena.csv
+#>      species_name n_points
+#> 1   Hyaena hyaena       20
+#> 2 Crocuta crocuta       20
+#>                                                                     range_file
+#> 1   /tmp/RtmpcfroBu/gbif_pkg_ranges/range_speciesKey_5218777_Hyaena_hyaena.rds
+#> 2 /tmp/RtmpcfroBu/gbif_pkg_ranges/range_speciesKey_5218781_Crocuta_crocuta.rds
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
+#> Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().
 
 
 # }

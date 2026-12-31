@@ -66,7 +66,13 @@ species_csvs_to_ranges(
 
 - range_save_as:
 
-  `"rds"`, `"gpkg"`, or `"tif"`. File format for range outputs.
+  `"rds"`, `"gpkg"`, or `"tif"`. File format for range outputs. It sets
+  the
+  [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+  format when `format` is not given: `"tif"` saves rasters
+  (`format = "SpatRaster"`), `"gpkg"` polygons (`"SpatVector"` or
+  `"sf"`), `"rds"` either (polygons by default); a `format` that does
+  not fit stops before any species is processed.
 
 - deduplicate:
 
@@ -84,7 +90,9 @@ species_csvs_to_ranges(
 
 - verbose:
 
-  Logical. Should progress messages be printed?
+  Logical. Should progress messages be printed? In an interactive
+  session, a line `running \ 45%` shows the share of species done; it is
+  erased when done and never shown in scripts or reports.
 
 - ...:
 
@@ -93,9 +101,10 @@ species_csvs_to_ranges(
 
 ## Value
 
-A data frame summarizing the processed files, with one row per range and
-the columns `species_key`, `species_name`, `n_points`, `occ_file`, and
-`range_file`.
+A data frame summarizing the processed files, with one row per species
+file and the columns `species_key`, `species_name`, `n_points`,
+`occ_file`, `range_file` (`NA` when no range was saved) and `status`:
+`"ok"`, `"skipped: no valid coordinates"` or `"error: <message>"`.
 
 ## Details
 
@@ -104,7 +113,14 @@ The function is intended to work seamlessly with
 It reads each species file sequentially, adds the single-species
 `input_search` column expected by
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md),
-and keeps only the coordinate columns needed for range construction.
+and keeps only the coordinate columns needed for range construction. The
+species name is taken from the file name given by
+[`split_gbif_by_species()`](https://8ginette8.github.io/gbif.range/reference/split_gbif_by_species.md),
+so range files carry the same name as the split files (the occurrence
+columns are used only when the file name gives none). A species that
+fails (e.g.
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+stops) is skipped with a message and the run continues.
 
 ## See also
 
@@ -167,24 +183,19 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  range_summary[, c("species_name", "n_points", "range_file")]
+  print(range_summary[, c("species_name", "n_points", "range_file")])
 
   }
 }
-#>                            species_name n_points
-#> 1 Hyaena hyaena hyaena (Linnaeus, 1758)       20
-#> 2      Crocuta crocuta (Erxleben, 1777)       20
-#>                                                                                        range_file
-#> 1 /tmp/RtmpDIQdh8/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena_hyaena_Linnaeus_1758.rds
-#> 2      /tmp/RtmpDIQdh8/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta_Erxleben_1777.rds
+#>      species_name n_points
+#> 1   Hyaena hyaena       20
+#> 2 Crocuta crocuta       20
+#>                                                                     range_file
+#> 1   /tmp/RtmpcfroBu/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena.rds
+#> 2 /tmp/RtmpcfroBu/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta.rds
 # }
 ```

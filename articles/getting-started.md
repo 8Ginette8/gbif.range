@@ -34,8 +34,9 @@ three most common single-species workflows end to end:
   and
   [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
   with the packaged *eco_terra* ecoregions,
-- a **marine** example (*Delphinus delphis*) demonstrating the
-  `occ_samp` sampling argument for very large record volumes,
+- a **marine** example (*Delphinus delphis*) where
+  [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+  switches to grid mode for many records,
 - a **local** example (*Arctostaphylos alpinus* in the European Alps)
   showing how to build a custom ecoregion layer with
   [`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md).
@@ -59,10 +60,6 @@ install.packages("gbif.range")
 library(gbif.range)
 ```
 
-Install with `build_vignettes = TRUE` so that
-`browseVignettes("gbif.range")` finds all workflow vignettes after
-installation.
-
 ## Package overview
 
 `gbif.range` provides a complete workflow from raw GBIF records to
@@ -82,7 +79,9 @@ the `terra` package (Hijmans 2022). The main functions are:
 | [`make_tiles()`](https://8ginette8.github.io/gbif.range/reference/make_tiles.md) | Generate GBIF-ready `POLYGON()` tiles for explicit tiling workflows |
 | [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md) | Create a citable GBIF-derived DOI for downloaded records |
 | [`evaluate_range()`](https://8ginette8.github.io/gbif.range/reference/evaluate_range.md) | Validate a range map against user-supplied distribution data |
-| [`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md) | Cross-validate a [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md) output against its occurrence data |
+| [`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md) | Cross-validate a [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md) output against its occurrence data (jackknife below 25 locations) |
+| [`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md) | Stability of a [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md) output when records are left out (robustness index, frequency map) |
+| [`read_env()`](https://8ginette8.github.io/gbif.range/reference/read_env.md) | Ready-made global environmental layers for [`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md), and the elevation layer |
 | [`split_gbif_by_species()`](https://8ginette8.github.io/gbif.range/reference/split_gbif_by_species.md) | Stream a large downloaded GBIF table and write one file per species |
 | [`species_csvs_to_ranges()`](https://8ginette8.github.io/gbif.range/reference/species_csvs_to_ranges.md) | Build one range per species from per-species occurrence files |
 | [`read_range_rds()`](https://8ginette8.github.io/gbif.range/reference/read_range_rds.md) | Read a `.rds` range file saved by [`species_csvs_to_ranges()`](https://8ginette8.github.io/gbif.range/reference/species_csvs_to_ranges.md) |
@@ -119,14 +118,15 @@ occurrence retrieval.
 obs_pt <- get_gbif(sp_name = "Panthera tigris")
 ```
 
+With the default settings,
 [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
-works without GBIF credentials. It is built on top of `rgbif`
-(Chamberlain et al. 2022) and harmonizes the query to the accepted GBIF
-taxon key, applies a dynamic moving-window tiling strategy when the
-geographic extent contains more than 10,000 records, and runs 13
-configurable post-processing filters based on custom logic and
-`CoordinateCleaner` (Zizka et al. 2019). The function originates from
-the occurrence retrieval workflow first employed in Chauvier et
+needs no GBIF account. It is built on top of `rgbif` and the GBIF APIs
+(Chamberlain et al. 2022), harmonizes the query to the accepted GBIF
+taxon key, picks a retrieval method (occurrence search, grid or GBIF
+download) from the number of records and the study `grain` (see Part 1),
+and runs 13 configurable post-processing filters based on custom logic
+and `CoordinateCleaner` (Zizka et al. 2019). The function originates
+from the occurrence retrieval workflow first employed in Chauvier et
 al. (2021, *Ecological Monographs*).
 
 ``` r
@@ -152,23 +152,20 @@ cleaning.
 ### Build the range map
 
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
-implements the ecoregion-constrained range inference algorithm
-originally developed by Hagen et al. (2019) and can accept any types of
-observations as long as ’decimalLongitude`,`decimalLatitude\` columns
-are valid:
+implements ecoregion-constrained range inference, an idea originally
+developed by Hagen et al. (2019), and accepts any observations with
+valid `decimalLongitude`, `decimalLatitude` columns:
 
 ``` r
 
 # Download and read the packaged terrestrial ecoregions (The Nature Conservancy 2009)
 eco_terra <- read_ecoreg(ecoreg_name = "eco_terra", save_dir = tempdir())
 
-# Range (default)
+# Range (default strategy: "balanced")
 range_tiger <- get_range(
   occ_coord = obs_pt,
   ecoreg = eco_terra,
   ecoreg_name = "ECO_NAME",
-  degrees_outlier = 5,
-  clust_pts_outlier = 4,
   format = "SpatVector"
 )
 
@@ -180,15 +177,16 @@ terra::plot(range_tiger$rangeOutput, col = "#238b45",
 
 ![](../reference/figures/Part0_plot2.png)
 
-`degrees_outlier` and `clust_pts_outlier` control how isolated clusters
-of observations are handled before the ecoregion lookup. Increasing
-either parameter produces a more conservative range that excludes more
-distant clusters; the defaults (~550 km and ~440 km respectively)
-already removed the most obvious anomalies in Europe, the U.S., and
-South Africa for this example. Note that default parameters are usually
-recommended for creating range at the global scale — see the *“Tuning
-the main range arguments”* section of
+All distances adapt to the species: isolated records far from the rest
+(relative to the species extent) are removed, and each occupied
+ecoregion receives a buffer, a fill or the whole ecoregion, set by how
+many records it holds. `strategy` (`"strict"`, `"balanced"`,
+`"inclusive"`) sets how far the range may extend beyond the records (see
+Part 2), and `range_tiger$diagnostics` gives a short summary of what was
+done — see
 [`vignette("ecoregion-constrained-range-inference")`](https://8ginette8.github.io/gbif.range/articles/ecoregion-constrained-range-inference.md).
+To reproduce results of gbif.range \< 2.0.0, whose method was replaced,
+install that version: `remotes::install_version("gbif.range", "1.9.2")`.
 
 Optionally, `format` controls the geometry type of the output range.
 Three are available: `SpatVector`, `sf`, and `SpatRaster`. If polygons,
@@ -196,7 +194,7 @@ then `merge_range` can be optionally used to aggregate the geometry:
 
 ``` r
 
-plot(merge_range(range_tiger), col = "#238b45")
+terra::plot(merge_range(range_tiger), col = "#238b45")
 ```
 
 ![](../reference/figures/Part0_plot3.png)
@@ -207,46 +205,54 @@ be applied to dissolve them into a single polygon.
 
 ## Marine example: *Delphinus delphis*
 
-For species with very large GBIF footprints, `occ_samp` extracts a
-subsample of *n* observations per geographic tile rather than retrieving
-all available records. This trades completeness for speed and is
-appropriate for exploratory analysis or very broad-extent range
-inference.
+For species with many GBIF records,
+[`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+switches method on its own. With the default `grain = 100` (km),
+`method = "auto"` uses the occurrence search up to 10,000 records and
+**grid mode** above: one point per occupied ~10 km cell of the GBIF
+density map, with the number of records in column `n`. At this grain a
+~10 km cell is much finer than the range map, so little is lost, and the
+retrieval is much faster than fetching every record.
 
-**Note:** that the download takes longer without `occ_samp`. Although
-giving **less precise observational distribution**, `occ_samp` allows
-extracting a **subsample of *n* GBIF observations** per created tile
-over the study area.
+**Note:** record-level filters (`duplicates`, `centroids`, coordinate
+uncertainty, …) cannot apply to grid cells. Use `method = "search"` (up
+to 80,000 records) or `method = "download"` (GBIF account needed) if you
+need every record; see Part 1.
 
 ``` r
 
-# 1000 observations per tile — faster, but less spatially complete
-obs_dd <- get_gbif("Delphinus delphis", occ_samp = 1000)
+# Automatic choice of method (grid for many records at grain = 100 km)
+obs_dd <- get_gbif("Delphinus delphis")
+attr(obs_dd, "method")
 
 # level = "all" includes doubtful or provisional names for manual inspection
 get_status("Delphinus delphis", level = "all")
 
-# Build range maps at three levels of ecoregion detail
-eco_marine <- read_ecoreg(ecoreg_name = "eco_marine", save_dir = tempdir())
-range_dd1 <- get_range(obs_dd, eco_marine, "ECOREGION")
-range_dd2 <- get_range(obs_dd, eco_marine, "PROVINCE")
-range_dd3 <- get_range(obs_dd, eco_marine, "REALM")
+# eco_hd_marine covers coastal ecoregions and the open ocean, and the range
+# is cut to the sea
+eco_sea <- read_ecoreg(ecoreg_name = "eco_hd_marine", save_dir = tempdir())
+range_dd <- get_range(obs_dd, eco_sea, "PROVINC")
 
-# Plot the coarsest result
+# Plot
 terra::plot(countries, col = "#bcbddc")
-terra::plot(range_dd1$rangeOutput, col = "#238b45",
+terra::plot(range_dd$rangeOutput, col = "#238b45",
             add = TRUE, axes = FALSE, legend = FALSE)
 graphics::points(obs_dd[, c("decimalLongitude", "decimalLatitude")],
-       pch = 20, col = "#99340470", cex = 1)
+       pch = 20, col = "#99340470", cex = 0.5)
 ```
 
 ![](../reference/figures/Part0_plot4.png)
 
-The three range levels (`"ECOREGION"`, `"PROVINCE"`, `"REALM"`) produce
-similar results here because most observations are near the coast.
-Because only a marine subsample was retrieved, the resulting map closely
-follows the GBIF sampling pattern. Increasing or removing `occ_samp`
-would produce a more complete distributional estimate.
+`eco_hd_marine` is built for marine species:
+[`read_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/read_ecoreg.md)
+returns its polygons not clipped to the coast, so records on the shore
+are kept, together with the coast-clipped polygons that
+[`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
+uses to cut the final range to the sea. Coarser levels such as `"REALM"`
+are possible, and `"ECOREGION"` also works, with open-ocean polygons
+named `"unnamed_<row>"`. The resulting map follows the GBIF sampling
+pattern: it can only cover areas where records exist. This takes a few
+minutes; for coastal species, `eco_marine` is much faster.
 
 ## Available ecoregions
 
@@ -264,8 +270,8 @@ The packaged ecoregion layers and their available spatial levels are:
 | Layer | `ecoreg_name` values | References |
 |----|----|----|
 | `eco_terra` — terrestrial | `"ECO_NAME"`, `"WWF_MHTNAM"`, `"WWF_REALM2"` | Olson et al. (2001); The Nature Conservancy (2009) |
-| `eco_marine` — marine | `"ECOREGION"`, `"PROVINCE"`, `"REALM"` | Spalding et al. (2007); The Nature Conservancy (2012) |
-| `eco_hd_marine` — high-detail marine coastlines | `"ECOREGION"`, `"PROVINCE"`, `"REALM"` | Spalding et al. (2007, 2012); The Nature Conservancy (2012) |
+| `eco_hd_marine` — marine ecoregions and pelagic provinces (recommended for marine species) | `"ECOREGION"` (no names in the open ocean), `"PROVINC"`, `"REALM"` | Spalding et al. (2007, 2012); The Nature Conservancy (2012) |
+| `eco_marine` — marine coastal ecoregions (no open ocean) | `"ECOREGION"`, `"PROVINCE"`, `"REALM"` | Spalding et al. (2007); The Nature Conservancy (2012) |
 | `eco_fresh` — freshwater | `"ECOREGION"` | Abell et al. (2008) |
 
 Beyond the packaged layers,
@@ -273,7 +279,7 @@ Beyond the packaged layers,
 accepts any polygon object as `ecoreg` — including habitat maps,
 expert-defined units, or bioregions from species composition data
 (Denelle et al. 2025) — as long as it has a named character column for
-`ecoreg_name`. See Part 1 for full details on both.
+`ecoreg_name`. See Part 2 for full details on both.
 
 ## Local example: custom ecoregions with `make_ecoreg()`
 
@@ -287,13 +293,16 @@ input — not just climate layers.
 The example below first illustrates what a
 [`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md)
 output looks like with 10 classes over the European Alps, using two
-CHELSA bioclimatic layers (Karger et al. 2017) — mean annual temperature
-(bio1) and annual precipitation (bio12) at 5 × 5 km resolution:
+CHELSA climate layers of
+[`read_env()`](https://8ginette8.github.io/gbif.range/reference/read_env.md)
+(Karger et al. 2017): mean annual temperature and annual precipitation,
+at ~5 km:
 
 ``` r
 
-bio <- terra::rast(ext_file("rst.tif"))
-eco_eg <- make_ecoreg(env = bio, nclass = 10)
+alps <- terra::vect(ext_file("shp_lonlat.shp"))
+clim_alps <- read_env(c("bio1", "bio12"), extent = alps)
+eco_eg <- make_ecoreg(clim_alps, nclass = 10)
 terra::plot(eco_eg, col = grDevices::rainbow(10))
 ```
 
@@ -304,19 +313,13 @@ workflow with 200 classes and *Arctostaphylos alpinus*:
 
 ``` r
 
-# Two CHELSA bioclimatic layers for the European Alps at 5 x 5 km resolution
-bio <- terra::rast(ext_file("rst.tif"))
-
-# 200 ecoregion classes
-my_eco <- make_ecoreg(env = bio, nclass = 200)
+# 200 ecoregion classes from the same climate layers
+my_eco <- make_ecoreg(clim_alps, nclass = 200)
 
 # Download Arctostaphylos alpinus within the Alps bounding box
-shp_lonlat <- terra::vect(
-  ext_file("shp_lonlat.shp")
-)
 obs_arcto <- get_gbif(
   sp_name = "Arctostaphylos alpinus",
-  geo     = shp_lonlat,
+  geo     = alps,
   grain   = 1            # 1 km precision — appropriate for a local extent
 )
 
@@ -326,16 +329,11 @@ range_arcto <- get_range(
   ecoreg               = my_eco,
   ecoreg_name          = "EcoRegion",
   res                  = 0.05,        # 5 x 5 km output resolution
-  degrees_outlier      = 5,
-  clust_pts_outlier    = 4,
-  buff_width_point     = 4,
-  buff_incrmt_pts_line = 0.5,
-  buff_width_polygon   = 4,
   format = "SpatRaster"
 )
 
 # Plot
-alps_shp <- terra::crop(countries, terra::ext(bio))
+alps_shp <- terra::crop(countries, terra::ext(clim_alps))
 terra::plot(alps_shp, col = "#bcbddc")
 terra::plot(range_arcto$rangeOutput,
   add = TRUE,
@@ -349,19 +347,12 @@ graphics::points(obs_arcto[, c("decimalLongitude", "decimalLatitude")],
 
 ![](../reference/figures/Part0_plot6.png)
 
-Three design choices matter here. First, `grain = 1` keeps only records
+Two design choices matter here. First, `grain = 1` keeps only records
 with coordinate uncertainty ≤ 1 km; at larger scales the default 100 km
 grain is appropriate, but for a small alpine extent it would retain too
 many imprecise records. Second, the `res` argument sets the output
-raster resolution, which can be as fine as the input environmental
-layers allow. Third, the outlier and buffer parameters above were left
-at their defaults, which is appropriate here because *Arctostaphylos
-alpinus* occurs broadly across the Alps and Europe wherever conditions
-are suitable. For species with a more spatially restricted or
-biogeographically constrained distribution, these parameters often need
-tightening — see the *“Tuning the main range arguments”* section of
-[`vignette("ecoregion-constrained-range-inference")`](https://8ginette8.github.io/gbif.range/articles/ecoregion-constrained-range-inference.md)
-for a worked example.
+raster resolution, which can be about as fine as the climate layers (~5
+km).
 
 ## Large downloaded GBIF tables
 
@@ -422,10 +413,14 @@ The three focused vignettes cover each part of the workflow in depth:
   [`vignette("ecoregion-constrained-range-inference", package = "gbif.range")`](https://8ginette8.github.io/gbif.range/articles/ecoregion-constrained-range-inference.md)
   —
   [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md),
-  the packaged and custom ecoregion options,
+  strategies, sparse data, the elevation filter, the packaged and custom
+  ecoregion options
+  ([`read_env()`](https://8ginette8.github.io/gbif.range/reference/read_env.md),
+  [`make_ecoreg()`](https://8ginette8.github.io/gbif.range/reference/make_ecoreg.md)),
   [`merge_range()`](https://8ginette8.github.io/gbif.range/reference/merge_range.md),
-  and the evaluation functions
-  [`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md)
+  and the checks
+  [`cv_range()`](https://8ginette8.github.io/gbif.range/reference/cv_range.md),
+  [`robustness_range()`](https://8ginette8.github.io/gbif.range/reference/robustness_range.md)
   and
   [`evaluate_range()`](https://8ginette8.github.io/gbif.range/reference/evaluate_range.md).
 - Part 3:

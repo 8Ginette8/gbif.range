@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">gbif.range</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.9.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Part 3: Large Downloaded GBIF Tables</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/env-layers-v1.0/vignettes/large-downloaded-gbif-tables.Rmd" class="external-link"><code>vignettes/large-downloaded-gbif-tables.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/8Ginette8/gbif.range/blob/main/vignettes/large-downloaded-gbif-tables.Rmd" class="external-link"><code>vignettes/large-downloaded-gbif-tables.Rmd</code></a></small>
       <div class="d-none name"><code>large-downloaded-gbif-tables.Rmd</code></div>
     </div>
 
@@ -144,8 +144,8 @@ file handling from range inference:</p>
 easy to inspect, clean, archive, or parallelize outside R if needed.</p>
 <p>It also keeps the biological interpretation clean. Each file still
 corresponds to one focal GBIF taxon key, and each range is then inferred
-with the same <code><a href="../reference/get_range.html">get_range()</a></code> machinery described in Part 1:
-<code><a href="../articles/gbif-retrieval-and-taxonomy.html">vignette("gbif-retrieval-and-taxonomy", package = "gbif.range")</a></code>.</p>
+with the same <code><a href="../reference/get_range.html">get_range()</a></code> machinery described in Part 2:
+<code><a href="../articles/ecoregion-constrained-range-inference.html">vignette("ecoregion-constrained-range-inference", package = "gbif.range")</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="example-data">Example data<a class="anchor" aria-label="anchor" href="#example-data"></a>
@@ -300,11 +300,6 @@ for full details on both.</p>
 <span>  range_save_as <span class="op">=</span> <span class="st">"rds"</span>,</span>
 <span>  sep_in <span class="op">=</span> <span class="st">"\t"</span>,</span>
 <span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  degrees_outlier <span class="op">=</span> <span class="fl">30</span>,</span>
-<span>  clust_pts_outlier <span class="op">=</span> <span class="fl">2</span>,</span>
-<span>  buff_width_point <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  buff_incrmt_pts_line <span class="op">=</span> <span class="fl">0.1</span>,</span>
-<span>  buff_width_polygon <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  format <span class="op">=</span> <span class="st">"SpatVector"</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
@@ -318,10 +313,10 @@ for full details on both.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
-<col width="27%">
-<col width="4%">
-<col width="33%">
-<col width="33%">
+<col width="20%">
+<col width="10%">
+<col width="34%">
+<col width="34%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">species_name</th>
@@ -331,29 +326,28 @@ for full details on both.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left">Proteles cristatus septentrionalis Rothschild,
-1902</td>
+<td align="left">Proteles cristata</td>
 <td align="left">232</td>
-<td align="left">2433502_Proteles_cristatus_septentrionalis_Rothschild_1902.tsv</td>
-<td align="left">2433502_Proteles_cristatus_septentrionalis_Rothschild_1902.rds</td>
+<td align="left">2433502_Proteles_cristata.tsv</td>
+<td align="left">2433502_Proteles_cristata.rds</td>
 </tr>
 <tr class="even">
-<td align="left">Hyaena hyaena (Linnaeus, 1758)</td>
+<td align="left">Hyaena hyaena</td>
 <td align="left">98</td>
-<td align="left">5218777_Hyaena_hyaena_Linnaeus_1758.tsv</td>
-<td align="left">5218777_Hyaena_hyaena_Linnaeus_1758.rds</td>
+<td align="left">5218777_Hyaena_hyaena.tsv</td>
+<td align="left">5218777_Hyaena_hyaena.rds</td>
 </tr>
 <tr class="odd">
-<td align="left">Parahyaena brunnea (Thunberg, 1820)</td>
+<td align="left">Hyaena brunnea</td>
 <td align="left">413</td>
-<td align="left">5218780_Parahyaena_brunnea_Thunberg_1820.tsv</td>
-<td align="left">5218780_Parahyaena_brunnea_Thunberg_1820.rds</td>
+<td align="left">5218780_Hyaena_brunnea.tsv</td>
+<td align="left">5218780_Hyaena_brunnea.rds</td>
 </tr>
 <tr class="even">
-<td align="left">Crocuta crocuta fisi Heller, 1914</td>
+<td align="left">Crocuta crocuta</td>
 <td align="left">5828</td>
-<td align="left">5218781_Crocuta_crocuta_fisi_Heller_1914.tsv</td>
-<td align="left">5218781_Crocuta_crocuta_fisi_Heller_1914.rds</td>
+<td align="left">5218781_Crocuta_crocuta.tsv</td>
+<td align="left">5218781_Crocuta_crocuta.rds</td>
 </tr>
 </tbody>
 </table>
@@ -414,8 +408,14 @@ workflow would normally look more like this:</p>
 <span>  occ_outdir <span class="op">=</span> <span class="st">"species_occurrences_min"</span>,</span>
 <span>  occ_save_as <span class="op">=</span> <span class="st">"tsv"</span>,</span>
 <span>  range_save_as <span class="op">=</span> <span class="st">"rds"</span>,</span>
-<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  overwrite <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  strategy <span class="op">=</span> <span class="st">"strict"</span>     <span class="co"># get_range() arguments are passed on</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>Arguments of <code><a href="../reference/get_range.html">get_range()</a></code> (<code>strategy</code>,
+<code>elevation</code>, <code>format</code>, …) are passed on to every
+species. A species that fails is skipped, with
+<code>range_file = NA</code> and the reason in the <code>status</code>
+column of the summary.</p>
 <p>This is the clearest batch version of the main terrestrial workflow:
 one GBIF export in, one species file per taxon, one saved range per
 taxon.</p>
@@ -454,14 +454,18 @@ names become obvious.</p>
 </h2>
 <p>If the range outputs are saved as <code>.rds</code>,
 <code><a href="../reference/read_range_rds.html">read_range_rds()</a></code> restores them as a <code>getRange</code>
-object with the same <code>init.args</code> and <code>rangeOutput</code>
-fields returned by <code><a href="../reference/get_range.html">get_range()</a></code>, so they can be passed
-straight on to the other package functions. Note that
-<code>init.args$ecoreg</code> is not serialized and must be re-supplied
-before a restored range can be used with <code><a href="../reference/cv_range.html">cv_range()</a></code>.</p>
+object with the same <code>init.args</code>, <code>rangeOutput</code>
+and <code>diagnostics</code> fields returned by
+<code><a href="../reference/get_range.html">get_range()</a></code>, so they can be passed straight on to the other
+package functions. Note that the ecoregion layer (and an elevation
+raster of your own) is not saved in the file: give it when reading, with
+<code>read_range_rds(file, ecoreg = eco, elevation = dem)</code>, and
+<code><a href="../reference/cv_range.html">cv_range()</a></code> and <code><a href="../reference/robustness_range.html">robustness_range()</a></code> then work as
+usual.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Read the first saved range to inspect its structure.</span></span>
 <span><span class="va">first_range</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_range_rds.html">read_range_rds</a></span><span class="op">(</span><span class="va">range_summary</span><span class="op">$</span><span class="va">range_file</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">first_range</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "getRange"</span></span>
 <span><span class="co">#&gt; attr(,"package")</span></span>
@@ -487,6 +491,10 @@ produced geometries with the expected extent and shape.</p>
 <span><span class="va">ranges</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">range_summary</span><span class="op">$</span><span class="va">range_file</span>, <span class="kw">function</span><span class="op">(</span><span class="va">f</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/merge_range.html">merge_range</a></span><span class="op">(</span><span class="fu"><a href="../reference/read_range_rds.html">read_range_rds</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().</span></span>
+<span><span class="co">#&gt; Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().</span></span>
+<span><span class="co">#&gt; Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().</span></span>
+<span><span class="co">#&gt; Note: the ecoregion layer was not saved in the file. Give it with read_range_rds(file, ecoreg = ...) before calling cv_range() or robustness_range().</span></span>
 <span></span>
 <span><span class="co"># Extent spanning the whole batch</span></span>
 <span><span class="va">combined_ext</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/ext.html" class="external-link">ext</a></span><span class="op">(</span><span class="va">ranges</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span>
@@ -533,8 +541,8 @@ processed repeatedly with different <code><a href="../reference/get_range.html">
 ecoregions, or evaluation schemes.</p>
 <p>The third point matters scientifically, not just computationally. It
 makes parameter sensitivity analyses much cleaner, because you can rerun
-the same archived species files under alternative ecoregion layers or
-buffering choices without changing the underlying occurrence input.</p>
+the same archived species files under other ecoregion layers or
+strategies without changing the underlying occurrence input.</p>
 </div>
 <div class="section level2">
 <h2 id="take-home-message">Take-home message<a class="anchor" aria-label="anchor" href="#take-home-message"></a>

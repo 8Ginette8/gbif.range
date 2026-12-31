@@ -3,7 +3,8 @@
 Compare range maps produced by
 [`get_range()`](https://8ginette8.github.io/gbif.range/reference/get_range.md)
 with external validation data, such as species distribution models
-(SDMs) or expert-derived range maps, and summarize precision,
+(SDMs; binary maps or continuous suitability maps, binarized at
+`threshold`) or expert-derived range maps, and summarize precision,
 sensitivity, specificity, and TSS.
 
 ## Usage
@@ -17,7 +18,8 @@ evaluate_range(
   verbose = TRUE,
   print_map = TRUE,
   mask = NULL,
-  res_fact = NULL
+  res_fact = NULL,
+  threshold = 0.5
 )
 ```
 
@@ -47,12 +49,14 @@ evaluate_range(
 - verbose:
 
   Logical. Should progress information be printed while the comparison
-  is running?
+  is running? In an interactive session, a line `running \ 45%` shows
+  the share of species done; it is erased when done and never shown in
+  scripts or reports.
 
 - print_map:
 
-  Logical. If `TRUE`, write a PDF overlay map for each evaluated
-  species.
+  Logical. If `TRUE`, write a PDF overlay map for each evaluated species
+  (also with `verbose = FALSE`).
 
 - mask:
 
@@ -64,6 +68,14 @@ evaluate_range(
   Optional integer. Aggregation factor used to coarsen the native
   resolution before comparison.
 
+- threshold:
+
+  Numeric between 0 and 1. Validation cells with a value of at least
+  `threshold` are presences, the others absences. Applies to binary
+  (0/1) and continuous (e.g. SDM suitability) validation maps alike; 0/1
+  maps give the same result for any threshold above 0. Validation values
+  must lie between 0 and 1. Default `0.5`.
+
 ## Value
 
 A list with two elements: `df_eval`, a data frame containing per-species
@@ -74,7 +86,20 @@ used for plotting and inspection.
 
 TIFF validation files must have file names matching the species names of
 the range maps. Shapefile-based validation data must include a column
-named `sci_name` with matching species names.
+named `sci_name` with matching species names. Names are matched exactly,
+except that `"_"` and spaces count as the same and the
+`"range_speciesKey_<key>_"` prefix of files written by
+`species_csvs_to_ranges(range_save_as = "tif")` is ignored; two files
+giving the same name stop with a message. A validation map in another
+coordinate system is projected whole onto the grid of the range map.
+
+Empty (`NA`) cells of the validation data are not evaluated: without
+`mask`, the comparison area is the validation cells with a value. With a
+`mask`, the same holds for maps with absences (0/1 or continuous).
+Presence-only validation data (no value below `threshold`, such as a
+rasterized expert range or a shapefile) are the exception: there, `NA`
+cells inside the `mask` are absences. Without a `mask`, they have no
+absences, and Spec and TSS are `NaN`, with a warning.
 
 The function can optionally mask the focal study region and aggregate
 maps to coarser resolutions before calculating evaluation metrics, which
@@ -116,7 +141,7 @@ res5km <- evaluate_range(
     res_fact = NULL
 )
 #> -Note-
-#> 100.00% (12) of the species names of ecoregions match with names of the validation data files
+#> 100.00% (12 of 12) of the validation species have a range map
 #> ------
 #> 1 Species: Arctostaphylos_alpinus
 #> 2 Species: Atropa_bella-donna
@@ -143,7 +168,7 @@ res10km <- evaluate_range(
     res_fact = 2
 )
 #> -Note-
-#> 100.00% (12) of the species names of ecoregions match with names of the validation data files
+#> 100.00% (12 of 12) of the validation species have a range map
 #> ------
 #> 1 Species: Arctostaphylos_alpinus
 #> 2 Species: Atropa_bella-donna
@@ -157,7 +182,7 @@ res10km <- evaluate_range(
 #> 10 Species: Prunella_vulgaris
 #> 11 Species: Salvia_pratensis
 #> 12 Species: Tragopogon_dubius
-#> Cross-species mean Prec & Sensitivity: 0.75
+#> Cross-species mean Prec & Sensitivity: 0.76
 
 
 ## Extract and plot a specific overlay map
@@ -206,16 +231,17 @@ combined_df <- rbind(
   # Convert to long format
 variables <- c("Sen_ecoRM", "Prec_ecoRM", "Mean_SenPrec")
 long_df <- data.frame(
-    Variable = rep(variables, each = nrow(combined_df)),
+    Variable = factor(rep(variables, each = nrow(combined_df)), levels = variables),
     Value = unlist(combined_df[variables]),
-    Resolution = rep(combined_df$Resolution, times = length(variables))
+    Resolution = factor(rep(combined_df$Resolution, times = length(variables)),
+        levels = c("5km", "10km"))
 )
 
   # Plot boxplots using base R
 graphics::boxplot(
     Value ~ Variable + Resolution,
     data = long_df, 
-    col = c("#FFC300", "#619CFF"), 
+    col = rep(c("#FFC300", "#619CFF"), each = 3),
     names = rep(variables, 2),
     xlab = "Variable",
     ylab = "Value",
