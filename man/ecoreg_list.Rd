@@ -10,6 +10,11 @@ A list with each element containing:
 \item{filename}{The name to save the downloaded file as.}
 \item{link}{The URL to download the file.}
 \item{description}{A short description of the file.}
+\item{shp}{Optional. Name of the shapefile to read when the archive
+holds several.}
+\item{coast}{Optional. Name of the coast-clipped shapefile of the same
+archive, attached by \code{read_ecoreg()} and used by
+\code{get_range()} to cut ranges to the sea.}
 }
 }
 \usage{
@@ -17,14 +22,15 @@ ecoreg_list
 }
 \value{
 A named list of length 4, one element per available ecoregion
-dataset, each with \code{filename}, \code{link}, and \code{description}
-fields as described in \code{Format}.
+dataset, with the fields described in \code{Format}.
 }
 \description{
 A named list describing the ecoregion layers that can be downloaded with
-\code{get_ecoreg()}. Each element is itself a list with three character
+\code{get_ecoreg()}. Each element is itself a list with character
 fields: \code{filename} (the local save name), \code{link} (the download
-URL), and \code{description} (a short label).
+URL), \code{description} (a short label) and, when the archive holds
+several shapefiles, \code{shp} (the one to read) and \code{coast} (the
+coast-clipped one used to cut ranges to the sea).
 }
 \examples{
 ecoreg_list

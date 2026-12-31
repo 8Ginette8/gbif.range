@@ -16,9 +16,10 @@ The package is designed around a typical workflow: (1) inspect or download
 GBIF records with \code{get_gbif_count()} and \code{get_gbif()},
 (2) retrieve taxonomic information with \code{get_status()},
 (3) load packaged ecoregions with \code{read_ecoreg()} or create custom ones
-with \code{make_ecoreg()}, (4) build range maps with \code{get_range()},
-and (5) evaluate those maps with \code{evaluate_range()} or
-\code{cv_range()}.
+with \code{make_ecoreg()} (from layers of \code{read_env()}), (4) build
+range maps with \code{get_range()}, optionally clipped to the records'
+elevation band, and (5) check those maps with \code{cv_range()} (jackknife
+with few records), \code{robustness_range()} or \code{evaluate_range()}.
 
 Additional helpers include \code{get_doi()} for creating GBIF-derived
 dataset DOIs, \code{obs_filter()} for grid-based thinning,
@@ -80,7 +81,7 @@ obs <- obs[!is.na(obs$year), ]
 
 # Inspect the GBIF backbone interpretation used by the package.
 status <- get_status("Ailuropoda melanoleuca")
-status
+print(status)
 
 # Build the range.
 panda_range <- get_range(
@@ -134,7 +135,7 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     verbose = FALSE
   )
 
-  split_summary[, c("species_name", "n_records", "species_file")]
+  print(split_summary[, c("species_name", "n_records", "species_file")])
 
   # The batch step resolves "eco_terra" with read_ecoreg(), so it needs the
   # remote source to be reachable.
@@ -150,16 +151,11 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  range_summary[, c("species_name", "n_points", "range_file")]
+  print(range_summary[, c("species_name", "n_points", "range_file")])
 
   # Read the saved ranges back from disk and plot both species together.
   range_one <- read_range_rds(range_summary$range_file[1])

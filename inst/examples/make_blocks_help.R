@@ -5,7 +5,7 @@ obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 # Guard against an unavailable remote source
 if (gbif_have(obs_am)) {
 
-# Create a vector of folds (n = 5) spatially blocked (n = 10)
+# Create a vector of folds (n = 5) spatially blocked (n = 5)
 block_am <- make_blocks(
     nfolds = 5,
     df = obs_am[, c("decimalLatitude","decimalLongitude")],

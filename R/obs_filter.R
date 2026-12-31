@@ -14,7 +14,11 @@
 #' cell must contain to be retained.
 #' @details The function first collapses each species to one occurrence per grid
 #' cell. If \code{threshold} is supplied, cells with fewer than that many
-#' original records are then discarded.
+#' original records are then discarded. Records outside \code{grid} are
+#' dropped (with a message giving their number). For
+#' \code{get_gbif(method = "grid")}
+#' outputs (one row per ~10 km cell), the records are counted from column
+#' \code{n}.
 #' @return A data frame with the columns \code{Species}, \code{x}, and
 #' \code{y}, representing the filtered coordinates.
 #' @seealso \code{\link{get_gbif}}() to produce the \code{getGBIF} object
@@ -55,17 +59,24 @@ obs_filter <- function(gbifs, grid, threshold = NULL) {
   n.sp <- unique(gbifs$input_search)
 
   # Loop over species
+  n.out <- 0
   out.sp <- lapply(n.sp, function(x) {
     
     # Extract coordinates of the species
-    coords <- gbifs[gbifs$input_search %in% x,
-          c("decimalLongitude", "decimalLatitude")]
+    sp_rows <- gbifs$input_search %in% x
+    coords <- gbifs[sp_rows, c("decimalLongitude", "decimalLatitude")]
 
     # Extract related cells
     posP <- terra::cellFromXY(grid, as.matrix(coords))
 
+    # Records outside 'grid' have no cell: drop them
+    n.out <<- n.out + sum(is.na(posP))
+    unique_posP <- unique(posP[!is.na(posP)])
+    if (!length(unique_posP)) {
+      return(data.frame(Species = character(0), x = numeric(0), y = numeric(0)))
+    }
+
     # Extract one observation per grid cell
-    unique_posP <- unique(posP)
     new_oxy <- data.frame(
       Species = x,
       terra::xyFromCell(grid, unique_posP)
@@ -73,7 +84,12 @@ obs_filter <- function(gbifs, grid, threshold = NULL) {
 
     # Apply threshold filtering if specified
     if (!is.null(threshold)) {
-      cell_counts <- table(posP)
+      # Grid outputs (one row per ~10 km cell) carry the record count in 'n'
+      cell_counts <- if ("n" %in% names(gbifs)) {
+        tapply(as.numeric(gbifs$n[sp_rows]), posP, sum)
+      } else {
+        table(posP)
+      }
       filtered_posP <- unique_posP[unique_posP %in%
                 names(cell_counts[cell_counts >= threshold])]
       terxy <- terra::cellFromXY(grid, new_oxy[, c("x", "y")])
@@ -83,6 +99,10 @@ obs_filter <- function(gbifs, grid, threshold = NULL) {
     # Return
     return(new_oxy)
   })
+
+  if (n.out > 0) {
+    message(n.out, " record(s) outside 'grid' (or without coordinates) dropped.")
+  }
 
   # Compile and return
   final.out <- do.call("rbind", out.sp)

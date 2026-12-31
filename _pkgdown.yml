@@ -47,6 +47,7 @@ reference:
     contents:
       - get_range
       - cv_range
+      - robustness_range
       - merge_range
       - evaluate_range
       - make_blocks
@@ -57,6 +58,8 @@ reference:
     contents:
       - read_ecoreg
       - make_ecoreg
+      - read_env
+      - env_list
       - get_ecoreg
       - check_and_get_ecoreg
       - ecoreg_list

@@ -42,7 +42,12 @@ tables passed to \code{\link{get_range}()} will also be saved.}
 for minimal occurrence tables.}
 
 \item{range_save_as}{\code{"rds"}, \code{"gpkg"}, or \code{"tif"}. File
-format for range outputs.}
+format for range outputs. It sets the \code{get_range()} format when
+\code{format} is not given: \code{"tif"} saves rasters
+(\code{format = "SpatRaster"}), \code{"gpkg"} polygons
+(\code{"SpatVector"} or \code{"sf"}), \code{"rds"} either (polygons by
+default); a \code{format} that does not fit stops before any species is
+processed.}
 
 \item{deduplicate}{Logical. Should identical longitude-latitude pairs be
 collapsed before range inference?}
@@ -52,14 +57,19 @@ collapsed before range inference?}
 \item{overwrite}{Logical. If \code{TRUE}, existing outputs in
 \code{outdir}/\code{occ_outdir} are replaced.}
 
-\item{verbose}{Logical. Should progress messages be printed?}
+\item{verbose}{Logical. Should progress messages be printed?
+In an interactive session, a line \code{running \\ 45\%} shows the share of
+species done; it is erased when done and never shown in scripts or
+reports.}
 
 \item{...}{Additional arguments passed to \code{\link{get_range}()}.}
 }
 \value{
-A data frame summarizing the processed files, with one row per range
-and the columns \code{species_key}, \code{species_name}, \code{n_points},
-\code{occ_file}, and \code{range_file}.
+A data frame summarizing the processed files, with one row per
+species file and the columns \code{species_key}, \code{species_name},
+\code{n_points}, \code{occ_file}, \code{range_file} (\code{NA} when no
+range was saved) and \code{status}: \code{"ok"},
+\code{"skipped: no valid coordinates"} or \code{"error: <message>"}.
 }
 \description{
 Read one occurrence file per species, prepare the minimal coordinate table
@@ -70,7 +80,11 @@ The function is intended to work seamlessly with
 \code{\link{split_gbif_by_species}()}. It reads each species file
 sequentially, adds the single-species \code{input_search} column expected
 by \code{get_range()}, and keeps only the coordinate columns needed for
-range construction.
+range construction. The species name is taken from the file name given by
+\code{split_gbif_by_species()}, so range files carry the same name as the
+split files (the occurrence columns are used only when the file name gives
+none). A species that fails (e.g. \code{get_range()} stops) is skipped
+with a message and the run continues.
 }
 \examples{
 \donttest{
@@ -125,16 +139,11 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  range_summary[, c("species_name", "n_points", "range_file")]
+  print(range_summary[, c("species_name", "n_points", "range_file")])
 
   }
 }

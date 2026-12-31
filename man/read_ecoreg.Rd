@@ -20,7 +20,8 @@ location is used instead.}
 }
 \value{
 An ecoregion layer as a \code{SpatVector} or \code{sf} object,
-depending on \code{format}.
+depending on \code{format}; for \code{eco_hd_marine}, with the
+coast-clipped polygons in \code{attr(x, "coast_clipped")} (see Details).
 }
 \description{
 Load one of the packaged ecoregion datasets listed in \code{ecoreg_list()}.
@@ -30,14 +31,39 @@ If the requested data are not available locally, they are downloaded first.
 Four datasets are currently available:
 
 (1) \code{eco_terra} for terrestrial species, based on The Nature
-Conservancy version adapted from Olson et al. (2001).
+Conservancy version adapted from Olson et al. (2001). Levels
+(\code{ecoreg_name} in \code{get_range()}): \code{"ECO_NAME"},
+\code{"WWF_MHTNAM"}, \code{"WWF_REALM2"}.
 
-(2) \code{eco_marine} for marine species, based on Spalding et al. (2007,
-2012).
+(2) \code{eco_marine} for coastal marine species (no open ocean), based on
+Spalding et al. (2007, 2012). Levels: \code{"ECOREGION"}, \code{"PROVINCE"}, \code{"REALM"}.
 
-(3) \code{eco_hd_marine}, a higher-resolution marine version.
+(3) \code{eco_hd_marine} (recommended for marine species): marine
+ecoregions (Spalding et al. 2007) plus pelagic provinces (Spalding et al.
+2012), so it covers the open ocean. Levels: \code{"ECOREGION"},
+\code{"PROVINC"}, \code{"REALM"}. \code{"ECOREGION"} is empty for the 37
+pelagic provinces (\code{TYPE = "PPOW"}): with \code{ecoreg_name = "ECOREGION"},
+\code{get_range()} keeps their records and names each one
+\code{"unnamed_<row>"} (use \code{"PROVINC"} for named open-ocean
+provinces). The archive holds two versions,
+and \code{read_ecoreg()} provides both: it returns the polygons that are
+not clipped to the coast (coastal ecoregions extend over land, so records
+on the shore fall inside), with the coast-clipped polygons attached as
+\code{attr(x, "coast_clipped")}. \code{get_range()} builds the range on
+the first and cuts the final range with the second, so the range holds no
+land. In a test on 160 marine species (IUCN maps, balanced), this kept
+nearly all records (0.2\% outside vs 15\% with the coast-clipped polygons
+alone) and raised TSS from 0.36 to 0.41.
+
+\code{eco_marine} (coastal ecoregions only, no open ocean) remains
+available; its polygons extend over land and ranges built on it are not cut
+to the sea.
 
 (4) \code{eco_fresh} for freshwater species, based on Abell et al. (2008).
+Level: \code{"ECOREGION"}.
+
+Layers are returned as published, without repairing invalid geometries;
+\code{get_range()} repairs only the ecoregions it uses.
 }
 \examples{
 \donttest{

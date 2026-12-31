@@ -27,7 +27,11 @@ record per grid cell and, optionally, removing cells with too few records.
 \details{
 The function first collapses each species to one occurrence per grid
 cell. If \code{threshold} is supplied, cells with fewer than that many
-original records are then discarded.
+original records are then discarded. Records outside \code{grid} are
+dropped (with a message giving their number). For
+\code{get_gbif(method = "grid")}
+outputs (one row per ~10 km cell), the records are counted from column
+\code{n}.
 }
 \examples{
 \donttest{

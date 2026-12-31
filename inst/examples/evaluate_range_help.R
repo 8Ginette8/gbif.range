@@ -73,16 +73,17 @@ combined_df <- rbind(
   # Convert to long format
 variables <- c("Sen_ecoRM", "Prec_ecoRM", "Mean_SenPrec")
 long_df <- data.frame(
-    Variable = rep(variables, each = nrow(combined_df)),
+    Variable = factor(rep(variables, each = nrow(combined_df)), levels = variables),
     Value = unlist(combined_df[variables]),
-    Resolution = rep(combined_df$Resolution, times = length(variables))
+    Resolution = factor(rep(combined_df$Resolution, times = length(variables)),
+        levels = c("5km", "10km"))
 )
 
   # Plot boxplots using base R
 graphics::boxplot(
     Value ~ Variable + Resolution,
     data = long_df, 
-    col = c("#FFC300", "#619CFF"), 
+    col = rep(c("#FFC300", "#619CFF"), each = 3),
     names = rep(variables, 2),
     xlab = "Variable",
     ylab = "Value",

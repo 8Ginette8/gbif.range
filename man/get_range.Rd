@@ -8,51 +8,65 @@ get_range(
   occ_coord = NULL,
   ecoreg = NULL,
   ecoreg_name = NULL,
-  degrees_outlier = 5,
-  clust_pts_outlier = 4,
-  buff_width_point = 4,
-  buff_incrmt_pts_line = 0.5,
-  buff_width_polygon = 4,
-  dir_temp = tempdir(),
+  strategy = c("balanced", "strict", "inclusive"),
+  elevation = NULL,
+  buffer = NULL,
+  outliers = FALSE,
   format = c("SpatVector", "sf", "SpatRaster"),
   res = 0.1,
-  verbose = TRUE
+  verbose = TRUE,
+  ...
 )
 }
 \arguments{
 \item{occ_coord}{\code{getGBIF} object returned by \code{get_gbif()} or a
 \code{data.frame} containing the columns \code{decimalLongitude} and
-\code{decimalLatitude}.}
+\code{decimalLatitude} (numbers). Records with missing, infinite or
+out-of-range coordinates (beyond +/-180 / +/-90) are removed and counted in
+a message.}
 
 \item{ecoreg}{Spatial ecoregion layer in WGS84. Accepted classes are
 \code{SpatialPolygonsDataFrame}, \code{SpatVector}, and \code{sf}. This can
 be a downloaded layer from \code{read_ecoreg()} or a custom layer created by
-\code{make_ecoreg()}.}
+\code{make_ecoreg()}. A layer in another coordinate system is projected to
+longitude / latitude; a layer without one is taken as longitude / latitude
+when its coordinates fit, otherwise an error is given. The layer is used
+as given; only the invalid
+geometries of the ecoregions holding records are repaired
+(\code{terra::makeValid()}), and ecoregions are merged by name. A polygon
+without a name in \code{ecoreg_name} (\code{NA} or \code{""}) keeps its
+records and is its own ecoregion, never merged with another, named
+\code{"unnamed_<row>"} (its row in \code{ecoreg}). A message gives the
+number of locations concerned. Tip: in \code{eco_hd_marine},
+\code{"ECOREGION"} has no name in the open ocean, \code{"PROVINC"} has
+names everywhere.}
 
 \item{ecoreg_name}{Character. String naming the field in \code{ecoreg} that
 defines ecoregion categories. For \code{eco_terra}, for example,
 \code{"ECO_NAME"} is the most detailed level. When \code{ecoreg} comes from
 \code{make_ecoreg()}, \code{"EcoRegion"} is used automatically.}
 
-\item{degrees_outlier}{Numeric. Distance threshold in degrees. Points whose
-\code{clust_pts_outlier}-th nearest neighbour lies beyond this distance are
-treated as outliers. Default is \code{5}.}
+\item{strategy}{Character. How far the range may extend beyond the
+records: \code{"balanced"} (default), \code{"strict"} or
+\code{"inclusive"}. The three strategies set one factor \eqn{c} = 1.0
+(strict), 1.6 (balanced) or 2.2 (inclusive) that scales every distance of
+the method (see Details).}
 
-\item{clust_pts_outlier}{Numeric. k-nearest-neighbour order used for outlier
-detection. Default is \code{4}.}
+\item{elevation}{Optional elevation / depth filter. \code{NULL} (default):
+no filter (\code{FALSE} is the same). \code{TRUE}: ETOPO 2022 land elevation and ocean depth at ~2 km,
+downloaded with \code{read_env("elevation")} (~210 MB; see
+\code{?read_env} for where it is kept). Or a \code{SpatRaster}
+in longitude / latitude with elevations in m (first layer used). The range
+is clipped to the elevation band of its records (see Details). The
+raster should cover the whole range: parts of the range outside it are
+removed. The value is stored in \code{init.args}, so \code{cv_range()} and
+\code{robustness_range()} refits use the same filter.}
 
-\item{buff_width_point}{Numeric. Buffer width in degrees for isolated points.}
+\item{buffer}{Manual override (see Details). Default \code{NULL}.}
 
-\item{buff_incrmt_pts_line}{Numeric. Increment in buffer width for linear
-clusters.}
-
-\item{buff_width_polygon}{Numeric. Buffer width in degrees applied to convex
-hull polygons.}
-
-\item{dir_temp}{Character. String giving the parent directory used for
-temporary convex-hull files. A uniquely named sub-directory is created
-inside it and removed when the function exits; \code{dir_temp} itself is
-never deleted. Defaults to \code{tempdir()}.}
+\item{outliers}{Logical. Should isolated records (outliers) be kept?
+Default is \code{FALSE}: they are removed by the isolation rule (see
+Details).}
 
 \item{format}{Character. Output format for the range map. One of
 \code{"SpatVector"} (default), \code{"sf"}, or \code{"SpatRaster"}.
@@ -61,15 +75,39 @@ never deleted. Defaults to \code{tempdir()}.}
 
 \item{res}{Numeric. Output resolution in degrees when \code{format = "SpatRaster"}.
 Default is \code{0.1} (about 11.1 km at the equator). The achievable
-resolution is constrained by the spatial precision of \code{ecoreg}.}
+resolution is constrained by the spatial precision of \code{ecoreg}. Must be
+above 0 and at most 1. The grid has a whole number of cells per degree
+(\code{1 / res} rounded), so e.g. \code{res = 0.3} gives 0.333.}
 
-\item{verbose}{Logical. Should progress messages be printed?}
+\item{verbose}{Logical. Should progress messages be printed?
+In an interactive session, a line \code{running \\ 45\%} shows the share of
+occupied ecoregions built; it is erased when done and never shown in scripts or
+reports.}
+
+\item{...}{Not used. Arguments of gbif.range < 2.0.0 (\code{method},
+\code{degrees_outlier}, \code{clust_pts_outlier}, \code{buff_width_point},
+\code{buff_incrmt_pts_line}, \code{buff_width_polygon}, \code{dir_temp})
+stop with a message (see "Reproducing older results").}
 }
 \value{
-An object of class \code{getRange} with two fields:
+An object of class \code{getRange} with the fields
 \code{init.args}, containing the arguments and data used to build the map,
-and \code{rangeOutput}, containing the resulting \code{SpatVector},
-\code{sf}, or \code{SpatRaster} object.
+\code{rangeOutput}, containing the resulting \code{SpatVector},
+\code{sf}, or \code{SpatRaster} object, and \code{diagnostics}: a short
+summary of what was done, a list with \code{strategy}, \code{extent_km}
+(\eqn{L}), the number of unique \code{locations}, the number of locations
+set aside (\code{outside} the ecoregions) and removed as \code{isolated},
+and \code{ecoregions}, a table with, per occupied ecoregion, the
+\code{locations}, the distance used (\code{buffer_km}) and the
+\code{type}: \code{"buffer"} (buffered record groups, step 4),
+\code{"fill"} (filled from the records, step 4) or \code{"whole"} (the
+whole ecoregion, step 5). Two more
+entries appear only when used: \code{coast_cut_km2} (area removed by the
+cut to the sea with \code{eco_hd_marine}) and \code{elevation} (the
+\code{band} in m, the number of \code{locations} it was computed from,
+the range area after filtering and the area removed (km2), and whether the
+filter was \code{applied}). The manual overrides \code{buffer} and
+\code{outliers} are in \code{init.args}.
 
 For \code{format = "SpatVector"} and \code{format = "sf"}, the range is
 returned as \strong{one feature per occupied ecoregion} rather than a
@@ -84,28 +122,86 @@ into one polygon, or \code{format = "SpatRaster"} for a gridded range.
 }
 \description{
 Estimate ecologically informed species ranges from occurrence data and an
-ecoregion layer. The workflow combines outlier filtering, clustering, convex
-hull construction, and intersection with occupied ecoregions.
+ecoregion layer: records are grouped, isolated records are set aside, and
+each occupied ecoregion receives the part of the range its records
+support, clipped to the ecoregion.
 }
 \details{
-The function follows four main steps.
+\strong{Method.} All distances are great-circle distances in km. Records
+are reduced to unique locations (coordinates rounded to 4 decimals).
+\eqn{L} is the species extent (twice the 90th percentile of the distances
+to the records' centre); records are counted in cells of \eqn{L / 50} (at
+least 1 km).
+\enumerate{
+\item Records outside every ecoregion are set aside.
+\item Isolation: locations linked by steps of at most 5\% of \eqn{L} form a
+group. A group of at most 3 locations whose nearest other record is
+farther than \eqn{0.16 c L} is removed. In addition, locations linked by
+steps of at most \eqn{0.16 c L} form clusters; a cluster (other than the
+one with most locations) whose nearest other record is farther than
+\eqn{0.5 L}, holding fewer than 1\% of the locations and covering fewer
+than 10 occupied cells, is removed: records far from the range and too few
+to form a population of their own (e.g. zoo or misplaced records), even
+when several such groups lie near each other. Both kinds are removed
+farthest first, only from 10 occupied cells on, and at most 10\% of the
+cells.
+\item Distance, per occupied ecoregion: the expected number of cells
+\eqn{E} is the species' cell density times the ecoregion area. With at
+least \eqn{E} occupied cells, the records' spacing is
+\eqn{s = \sqrt{area / cells}}{s = sqrt(area / cells)}; with fewer
+("thin evidence"), \eqn{s = \sqrt{area / E}}{s = sqrt(area / E)}. The
+buffer distance is \eqn{r = \max(c s, 0.07 c L)}{r = max(c s, 0.07 c L)}.
+\item Fill: an ecoregion with enough evidence and at most \eqn{\pi c^2}
+occupied cells is filled from its records up to
+\eqn{\max((c - 1) L, r)}{max((c - 1) L, r)} (strict: \eqn{r}). Otherwise
+each group of records becomes a convex hull (a line or a point for fewer
+than 3 locations) buffered by \eqn{r}.
+\item The buffers are clipped to the ecoregion. When the distance is at least
+the ecoregion's span, or 10,000 km, the whole ecoregion is taken.
+}
 
-First, occurrence points are filtered for spatial outliers using
-k-nearest-neighbour distances and are assigned to ecoregions.
+A short summary of what was done is returned in \code{diagnostics} (see
+Value).
 
-Second, points within occupied ecoregions are grouped into clusters using a
-combination of Gaussian mixture modeling and k-means clustering.
+\strong{Manual overrides.} \code{buffer}: a distance in km used as the
+buffer distance in every ecoregion instead of step 3, with no fill
+(step 4); \code{NULL} (default) keeps the adaptive distance. \code{outliers
+= TRUE} keeps isolated records (skips the isolation rule, step 2); records
+outside the ecoregions are still set aside. For species whose GBIF records
+come mostly from an introduced range, restrict the records to the native
+range first, or use \code{outliers = TRUE}. Both overrides are stored in \code{init.args}, so
+refits use them.
 
-Third, each cluster is converted into a polygon. Single points receive
-circular buffers, collinear clusters receive line-based buffers, and other
-clusters receive buffered convex hulls through \code{conv_function()}.
+\strong{Elevation filter} (\code{elevation}, off by default). The band is
+the 0.5\% to 99.5\% quantiles of the elevation of the record locations,
+widened by 100 m on both sides; with fewer than 20 locations, the minimum
+and maximum are used instead; with fewer than 3 locations with an
+elevation, nothing is done. The range is then clipped to the DEM cells
+within the band, at the DEM's own resolution. The band uses the unique
+locations kept for the range: inside the ecoregions and not removed as
+isolated (all of them with \code{outliers = TRUE}). On ETOPO 2022, ocean cells carry depths
+(negative values), so the filter acts as a depth filter for marine
+species.
 
-Fourth, cluster polygons are intersected with their parent ecoregions and
-merged into a final range layer.
+\strong{Ecoregion layers.} Download-ready layers (\code{read_ecoreg()}):
+\code{eco_terra} for terrestrial species, \code{eco_fresh} for freshwater
+species, and \code{eco_hd_marine} (recommended) or \code{eco_marine} for
+marine species. \code{eco_hd_marine} covers coastal ecoregions and the
+open ocean (pelagic provinces). The range is built on its polygons that
+are not clipped to the coast, so records on the shore are kept, and the
+final range is then cut with the coast-clipped polygons of the same
+dataset, so it holds no land; \code{read_ecoreg("eco_hd_marine")} provides
+both and \code{get_range()} does this automatically (with a warning when a
+layer with the \code{eco_hd_marine} fields comes without the coast-clipped
+polygons, e.g. after conversion to \code{sf}). \code{eco_marine}
+(coastal ecoregions only, no open ocean) remains available; its polygons
+extend over land and the range is not cut to the sea.
 
-Download-ready ecoregion datasets include \code{eco_terra} for terrestrial
-species, \code{eco_fresh} for freshwater species, and \code{eco_marine} or
-\code{eco_hd_marine} for marine species.
+\strong{Reproducing older results.} The method of gbif.range < 2.0.0
+(k-nearest-neighbour outliers in degrees, Gaussian-mixture / k-means
+clusters, fixed buffers in degrees) was removed in 2.0.0. To reproduce
+results of earlier versions, install gbif.range 1.9.2:
+\code{remotes::install_version("gbif.range", "1.9.2")}.
 }
 \examples{
 \donttest{
@@ -120,6 +216,10 @@ obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 
 # Guard against an unavailable remote source
 if (gbif_have(eco_terra, obs_am)) {
+
+# Undated records are kept by get_gbif() by default; for the panda they are
+# doubtful (old or misplaced), so leave them out here
+obs_am <- obs_am[!is.na(obs_am$year), ]
 
 # Build a range map from occurrence points
 range_panda <- get_range(
@@ -218,8 +318,8 @@ Hijmans, R. J. (2022). terra: Spatial Data Analysis. R package version
 }
 \seealso{
 \code{\link{read_ecoreg}}() and \code{\link{make_ecoreg}}() to
-prepare the ecoregion layer used here; \code{\link{cv_range}}() and
-\code{\link{evaluate_range}}() to evaluate the resulting range map;
-\code{\link{merge_range}}() to dissolve the returned polygons into a
-single range polygon.
+prepare the ecoregion layer used here; \code{\link{cv_range}}(),
+\code{\link{robustness_range}}() and \code{\link{evaluate_range}}() to
+evaluate the resulting range map; \code{\link{merge_range}}() to dissolve
+the returned polygons into a single range polygon.
 }

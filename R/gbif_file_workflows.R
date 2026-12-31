@@ -184,22 +184,36 @@ split_gbif_by_species <- function(
 #' @param occ_save_as \code{"none"}, \code{"tsv"}, or \code{"rds"}. File format
 #' for minimal occurrence tables.
 #' @param range_save_as \code{"rds"}, \code{"gpkg"}, or \code{"tif"}. File
-#' format for range outputs.
+#' format for range outputs. It sets the \code{get_range()} format when
+#' \code{format} is not given: \code{"tif"} saves rasters
+#' (\code{format = "SpatRaster"}), \code{"gpkg"} polygons
+#' (\code{"SpatVector"} or \code{"sf"}), \code{"rds"} either (polygons by
+#' default); a \code{format} that does not fit stops before any species is
+#' processed.
 #' @param deduplicate Logical. Should identical longitude-latitude pairs be
 #'   collapsed before range inference?
 #' @param sep_in Character. Field separator used by the per-species occurrence files.
 #' @param overwrite Logical. If \code{TRUE}, existing outputs in
 #'   \code{outdir}/\code{occ_outdir} are replaced.
 #' @param verbose Logical. Should progress messages be printed?
+#' In an interactive session, a line \code{running \\ 45\%} shows the share of
+#' species done; it is erased when done and never shown in scripts or
+#' reports.
 #' @param ... Additional arguments passed to \code{\link{get_range}()}.
 #' @details The function is intended to work seamlessly with
 #'   \code{\link{split_gbif_by_species}()}. It reads each species file
 #'   sequentially, adds the single-species \code{input_search} column expected
 #'   by \code{get_range()}, and keeps only the coordinate columns needed for
-#'   range construction.
-#' @return A data frame summarizing the processed files, with one row per range
-#'   and the columns \code{species_key}, \code{species_name}, \code{n_points},
-#'   \code{occ_file}, and \code{range_file}.
+#'   range construction. The species name is taken from the file name given by
+#'   \code{split_gbif_by_species()}, so range files carry the same name as the
+#'   split files (the occurrence columns are used only when the file name gives
+#'   none). A species that fails (e.g. \code{get_range()} stops) is skipped
+#'   with a message and the run continues.
+#' @return A data frame summarizing the processed files, with one row per
+#'   species file and the columns \code{species_key}, \code{species_name},
+#'   \code{n_points}, \code{occ_file}, \code{range_file} (\code{NA} when no
+#'   range was saved) and \code{status}: \code{"ok"},
+#'   \code{"skipped: no valid coordinates"} or \code{"error: <message>"}.
 #' @seealso \code{\link{split_gbif_by_species}()} and
 #'   \code{\link{read_range_rds}()}.
 #' @example inst/examples/species_csvs_to_ranges_help.R
@@ -225,9 +239,30 @@ species_csvs_to_ranges <- function(
   check_character_vector(sep_in, "sep_in")
   check_logical(overwrite, "overwrite")
   check_logical(verbose, "verbose")
+  # Removed get_range() arguments: stop now, not once per species
+  .check_removed_range_args(names(list(...)))
 
   occ_save_as <- match.arg(occ_save_as)
   range_save_as <- match.arg(range_save_as)
+
+  # The file type chooses the get_range() format: 'tif' needs a raster, 'gpkg'
+  # polygons. A conflicting 'format' stops now, not after every species.
+  range_args <- list(...)
+  fmt <- range_args$format
+  if (!is.null(fmt)) {
+    if (identical(range_save_as, "tif") && !identical(fmt, "SpatRaster")) {
+      stop("range_save_as = 'tif' saves rasters: use format = 'SpatRaster' ",
+        "(or leave 'format' out), or range_save_as = 'gpkg' or 'rds' for polygons.",
+        call. = FALSE)
+    }
+    if (identical(range_save_as, "gpkg") && identical(fmt, "SpatRaster")) {
+      stop("range_save_as = 'gpkg' saves polygons: use format = 'SpatVector' or ",
+        "'sf' (or leave 'format' out), or range_save_as = 'tif' or 'rds' for rasters.",
+        call. = FALSE)
+    }
+  } else if (identical(range_save_as, "tif")) {
+    range_args$format <- "SpatRaster"
+  }
 
   if (!dir.exists(species_dir)) {
     stop("Species directory does not exist: ", species_dir)
@@ -240,6 +275,15 @@ species_csvs_to_ranges <- function(
   )
   if (length(species_files) == 0) {
     stop("No species files found in: ", species_dir)
+  }
+
+  # Resolve built-in ecoregion shortcuts once, before the species loop and
+  # before any existing output is removed (overwrite = TRUE)
+  ecoreg_object <- gbif_resolve_ecoreg_input(ecoreg)
+  if (is.null(ecoreg_object)) {
+    stop("The ecoregion layer '", ecoreg, "' could not be obtained (download ",
+      "failed or source unavailable). Try again later, or pass a layer ",
+      "already read with read_ecoreg().", call. = FALSE)
   }
 
   gbif_prepare_output_dir(
@@ -258,106 +302,126 @@ species_csvs_to_ranges <- function(
     )
   }
 
-  # Resolve built-in ecoregion shortcuts once, outside the per-species loop.
-  ecoreg_object <- gbif_resolve_ecoreg_input(ecoreg)
   summary_list <- vector("list", length(species_files))
 
+  # progress: share of species done (the lines per species print above it)
+  if (.progress_start("species_csvs_to_ranges", length(species_files), verbose)) {
+    on.exit(.progress_end("species_csvs_to_ranges"), add = TRUE)
+  }
   for (i in seq_along(species_files)) {
+    .progress_clear()
     file_i <- species_files[i]
     file_meta <- gbif_parse_split_filename(file_i)
-
-    # Read only the label and coordinate columns needed to derive a minimal
-    # get_range() input for this species.
-    header_i <- data.table::fread(
-      file_i,
-      sep = sep_in,
-      nrows = 0,
-      showProgress = FALSE,
-      fill = TRUE
-    )
-    cols_to_read <- intersect(
-      c(
-        "speciesKey",
-        "species",
-        "scientificName",
-        "decimalLongitude",
-        "decimalLatitude"
-      ),
-      names(header_i)
-    )
-
-    occ_i <- data.table::fread(
-      file_i,
-      sep = sep_in,
-      select = cols_to_read,
-      showProgress = FALSE,
-      fill = TRUE
-    )
-    occ_i <- as.data.frame(occ_i, stringsAsFactors = FALSE)
-
-    species_name <- gbif_choose_name_from_chunk(
-      candidates = c(file_meta$species_name, occ_i$species, occ_i$scientificName),
-      fallback = file_meta$species_key
-    )
-
-    # Collapse the per-species file to the minimal structure expected by
-    # get_range(): one focal species plus decimal longitude and latitude.
-    occ_min <- gbif_prepare_occ_min(
-      occ = occ_i,
-      species_name = species_name,
-      deduplicate = deduplicate
-    )
-
-    if (nrow(occ_min) == 0) {
-      if (verbose) {
-        message("Skipping ", basename(file_i), " because no valid coordinates remain.")
-      }
-      next
+    species_name <- if (!is.na(file_meta$species_name) &&
+      nzchar(trimws(file_meta$species_name))) {
+      trimws(file_meta$species_name)
+    } else {
+      NA_character_
     }
-
+    n_points <- NA_integer_
     occ_file <- NA_character_
-    if (!is.null(occ_outdir) && !identical(occ_save_as, "none")) {
-      occ_file <- gbif_save_occ_min(
-        occ_min = occ_min,
-        outdir = occ_outdir,
-        species_key = file_meta$species_key,
-        species_name = species_name,
-        save_as = occ_save_as
+
+    # One species that fails must not stop the run: record the error and go on
+    summary_list[[i]] <- tryCatch({
+
+      # Read only the label and coordinate columns needed to derive a minimal
+      # get_range() input for this species.
+      header_i <- data.table::fread(
+        file_i,
+        sep = sep_in,
+        nrows = 0,
+        showProgress = FALSE,
+        fill = TRUE
       )
-    }
+      cols_to_read <- intersect(
+        c(
+          "speciesKey",
+          "species",
+          "scientificName",
+          "decimalLongitude",
+          "decimalLatitude"
+        ),
+        names(header_i)
+      )
 
-    # Delegate the actual range inference to get_range() so the batch workflow
-    # stays a thin file-handling layer over the core mapping algorithm.
-    range_obj <- get_range(
-      occ_coord = occ_min,
-      ecoreg = ecoreg_object,
-      ecoreg_name = ecoreg_name,
-      verbose = verbose,
-      ...
-    )
+      occ_i <- data.table::fread(
+        file_i,
+        sep = sep_in,
+        select = cols_to_read,
+        showProgress = FALSE,
+        fill = TRUE
+      )
+      occ_i <- as.data.frame(occ_i, stringsAsFactors = FALSE)
 
-    range_file <- gbif_save_range_output(
-      range_obj = range_obj,
-      outdir = outdir,
-      species_key = file_meta$species_key,
-      species_name = species_name,
-      save_as = range_save_as,
-      overwrite = overwrite
-    )
+      # Same name as the split step (file name); the occurrence columns only
+      # when the file name gives none
+      if (is.na(species_name)) {
+        species_name <- gbif_choose_name_from_chunk(
+          candidates = gbif_choose_species_name(occ_i$species, occ_i$scientificName),
+          fallback = file_meta$species_key
+        )
+      }
 
-    summary_list[[i]] <- data.frame(
-      species_key = file_meta$species_key,
-      species_name = species_name,
-      n_points = nrow(occ_min),
-      occ_file = occ_file,
-      range_file = range_file,
-      stringsAsFactors = FALSE
-    )
+      # Collapse the per-species file to the minimal structure expected by
+      # get_range(): one focal species plus decimal longitude and latitude.
+      occ_min <- gbif_prepare_occ_min(
+        occ = occ_i,
+        species_name = species_name,
+        deduplicate = deduplicate
+      )
+      n_points <- nrow(occ_min)
 
-    if (verbose) {
-      message("Saved range for ", species_name, " to ", basename(range_file), ".")
-    }
+      if (nrow(occ_min) == 0) {
+        if (verbose) {
+          message("Skipping ", basename(file_i), " because no valid coordinates remain.")
+        }
+        gbif_batch_row(file_meta$species_key, species_name, n_points, occ_file,
+          NA_character_, "skipped: no valid coordinates")
+      } else {
+
+        if (!is.null(occ_outdir) && !identical(occ_save_as, "none")) {
+          occ_file <- gbif_save_occ_min(
+            occ_min = occ_min,
+            outdir = occ_outdir,
+            species_key = file_meta$species_key,
+            species_name = species_name,
+            save_as = occ_save_as
+          )
+        }
+
+        # Delegate the actual range inference to get_range() so the batch
+        # workflow stays a thin file-handling layer over the core algorithm.
+        range_obj <- do.call(get_range, c(list(
+          occ_coord = occ_min,
+          ecoreg = ecoreg_object,
+          ecoreg_name = ecoreg_name,
+          verbose = verbose
+        ), range_args))
+
+        range_file <- gbif_save_range_output(
+          range_obj = range_obj,
+          outdir = outdir,
+          species_key = file_meta$species_key,
+          species_name = species_name,
+          save_as = range_save_as,
+          overwrite = overwrite
+        )
+
+        if (verbose) {
+          message("Saved range for ", species_name, " to ", basename(range_file), ".")
+        }
+        gbif_batch_row(file_meta$species_key, species_name, n_points, occ_file,
+          range_file, "ok")
+      }
+    }, error = function(e) {
+      msg <- conditionMessage(e)
+      message("Skipping ", basename(file_i), ": ", msg)
+      gbif_batch_row(file_meta$species_key, species_name, n_points, occ_file,
+        NA_character_, paste0("error: ", msg))
+    })
+    .progress_tick("species_csvs_to_ranges")
   }
+  .progress_end("species_csvs_to_ranges")
 
   gbif_bind_batch_summary(summary_list)
 }
@@ -370,29 +434,68 @@ species_csvs_to_ranges <- function(
 #'
 #' @param file Path to an \code{.rds} range file created by
 #'   \code{\link{species_csvs_to_ranges}()}.
-#' @return An object of class \code{getRange}, with fields \code{init.args} and
-#'   \code{rangeOutput}, as returned by \code{\link{get_range}}(). Note that
-#'   \code{init.args$ecoreg} is \code{NULL}: the ecoregion layer is not
-#'   serialized, so it must be re-supplied before the object can be passed to
-#'   \code{\link{cv_range}}().
+#' @param ecoreg Optional. The ecoregion layer used to build the range (as
+#'   given to \code{species_csvs_to_ranges()}: a spatial object, a built-in
+#'   name such as \code{"eco_terra"}, or a file path). It is not saved in the
+#'   file; when given, it is put back in \code{init.args}, so the result can
+#'   go straight to \code{\link{cv_range}}() or
+#'   \code{\link{robustness_range}}(). The coast-clipped polygons of
+#'   \code{read_ecoreg("eco_hd_marine")} are kept.
+#' @param elevation Optional \code{SpatRaster}: the DEM given to
+#'   \code{get_range(elevation = )}. A DEM is not saved in the file
+#'   (\code{elevation = TRUE} is); when given, it is put back in
+#'   \code{init.args}. Ignored, with a warning, when the range was not built
+#'   with your own elevation raster.
+#' @return An object of class \code{getRange}, with fields \code{init.args},
+#'   \code{rangeOutput} and \code{diagnostics}, as returned by
+#'   \code{\link{get_range}}(). A layer that was not saved and not given
+#'   (\code{ecoreg}, or a DEM in \code{elevation}) is \code{NULL} in
+#'   \code{init.args}, and a note says to give it with the arguments above
+#'   before calling \code{cv_range()} or \code{robustness_range()}.
+#'   \code{diagnostics} is \code{NULL} for files written before 2.0.0.
 #' @seealso \code{\link{species_csvs_to_ranges}}() which creates the files
 #' read by this function.
 #' @example inst/examples/read_range_rds_help.R
 #' @export
-read_range_rds <- function(file) {
+read_range_rds <- function(file, ecoreg = NULL, elevation = NULL) {
   check_character_vector(file, "file")
   if (!file.exists(file)) {
     stop("Range file does not exist: ", file)
+  }
+  if (!is.null(elevation) && !inherits(elevation, "SpatRaster")) {
+    stop("'elevation' must be NULL or the SpatRaster given to get_range().")
   }
 
   obj <- readRDS(file)
   if (!is.list(obj) || !all(c("init.args", "rangeOutput") %in% names(obj))) {
     stop("The supplied RDS file is not a gbif.range batch range file.")
   }
-  if (is.null(obj$init.args$ecoreg)) {
+  # Layers not saved in the file: put back those given, note the others
+  if (!is.null(ecoreg)) {
+    obj$init.args$ecoreg <- gbif_resolve_ecoreg_input(ecoreg)
+  }
+  elev_dropped <- "elevation" %in% obj$not_saved
+  if (!is.null(elevation)) {
+    if (elev_dropped) {
+      obj$init.args$elevation <- elevation
+    } else {
+      warning("'elevation' ignored: this range was not built with your own elevation raster.",
+        call. = FALSE)
+    }
+  }
+  missing <- c(
+    if (is.null(obj$init.args[["ecoreg"]])) "ecoreg",
+    if (elev_dropped && is.null(elevation)) "elevation"
+  )
+  if (length(missing)) {
+    what <- c(ecoreg = "the ecoregion layer", elevation = "the elevation SpatRaster")
     message(
-      "Note: 'init.args$ecoreg' was not serialized. Re-assign it with ",
-      "x$init.args$ecoreg <- <your ecoregion layer> before calling cv_range()."
+      "Note: ", paste(what[missing], collapse = " and "),
+      if (length(missing) > 1) " were" else " was",
+      " not saved in the file. Give ", if (length(missing) > 1) "them" else "it",
+      " with read_range_rds(file, ",
+      paste0(missing, " = ...", collapse = ", "),
+      ") before calling cv_range() or robustness_range()."
     )
   }
 
@@ -410,7 +513,8 @@ read_range_rds <- function(file) {
   # merge_range() and the other functions that expect a 'getRange'.
   getRange$new(
     init.args   = obj$init.args,
-    rangeOutput = obj$rangeOutput
+    rangeOutput = obj$rangeOutput,
+    diagnostics = obj$diagnostics
   )
 }
 
@@ -760,11 +864,17 @@ gbif_resolve_ecoreg_input <- function(ecoreg) {
 #' @noRd
 gbif_prepare_occ_min <- function(occ, species_name, deduplicate) {
   keep <- c("decimalLongitude", "decimalLatitude")
-  occ <- occ[stats::complete.cases(occ[, keep, drop = FALSE]), keep, drop = FALSE]
+  occ <- occ[, keep, drop = FALSE]
+  # Valid coordinates only: numeric (text such as "1777)" from a shifted
+  # column becomes NA) and within -180..180 / -90..90
+  for (k in keep) occ[[k]] <- suppressWarnings(as.numeric(occ[[k]]))
+  ok <- stats::complete.cases(occ) & abs(occ$decimalLongitude) <= 180 &
+    abs(occ$decimalLatitude) <= 90
+  occ <- occ[ok, , drop = FALSE]
   if (deduplicate && nrow(occ) > 0) {
     occ <- unique(occ)
   }
-  occ$input_search <- species_name
+  occ$input_search <- rep(species_name, nrow(occ))
   occ <- occ[, c("input_search", "decimalLongitude", "decimalLatitude"), drop = FALSE]
   rownames(occ) <- NULL
   occ
@@ -784,10 +894,28 @@ gbif_bind_batch_summary <- function(summary_list) {
       n_points = integer(),
       occ_file = character(),
       range_file = character(),
+      status = character(),
       stringsAsFactors = FALSE
     ))
   }
   do.call(rbind, summary_list[keep])
+}
+
+
+#' One Row of the Batch Summary
+#'
+#' @noRd
+gbif_batch_row <- function(species_key, species_name, n_points, occ_file,
+                           range_file, status) {
+  data.frame(
+    species_key = species_key,
+    species_name = species_name,
+    n_points = n_points,
+    occ_file = occ_file,
+    range_file = range_file,
+    status = status,
+    stringsAsFactors = FALSE
+  )
 }
 
 
@@ -871,12 +999,20 @@ gbif_save_range_output <- function(
     outfile <- file.path(outdir, paste0(stub, ".rds"))
     # Store a simple list rather than the live reference object so the batch
     # files can be read back safely in a new R session.
-    # ecoreg is excluded (live terra pointers cannot survive serialization)
+    # ecoreg and an elevation SpatRaster are excluded (live terra pointers
+    # cannot survive serialization); elevation = TRUE is kept
     safe_args <- range_obj$init.args
     safe_args$ecoreg <- NULL
+    not_saved <- "ecoreg"
+    if (inherits(safe_args$elevation, "SpatRaster")) {
+      safe_args["elevation"] <- list(NULL)
+      not_saved <- c(not_saved, "elevation")
+    }
     safe_obj <- list(
       init.args = safe_args,
-      rangeOutput = gbif_make_rds_safe(range_obj$rangeOutput)
+      rangeOutput = gbif_make_rds_safe(range_obj$rangeOutput),
+      diagnostics = range_obj$diagnostics,
+      not_saved = not_saved
     )
     saveRDS(safe_obj, outfile)
     return(outfile)

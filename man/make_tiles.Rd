@@ -10,9 +10,11 @@ make_tiles(geo, ntiles, sext = TRUE)
 \item{geo}{Spatial extent or geometry. Used to define the study area.
 Accepted classes are \code{Extent}, \code{SpatExtent},
 \code{SpatialPolygon}, \code{SpatialPolygonDataFrame}, \code{SpatVector},
-and \code{sf}. If \code{NULL}, the whole globe is used.}
+and \code{sf}. If \code{NULL}, the whole globe is used. Objects in another
+projection are converted to longitude / latitude first.}
 
-\item{ntiles}{Numeric. Approximate number of tiles to create.}
+\item{ntiles}{Numeric. Approximate number of tiles to create: rounded down
+to a square number (\code{floor(sqrt(ntiles))^2}, e.g. 20 gives 16).}
 
 \item{sext}{Logical. Should the corresponding \code{SpatExtent} objects also
 be returned?}
@@ -39,7 +41,7 @@ shp_path <- paste0(
 )
 shp_lonlat <- terra::vect(shp_path)
  
-# Apply the function to divide the extent in ~20 fragments
+# Apply the function to divide the extent in 16 tiles (20 rounded down to 4 x 4)
 mt <- make_tiles(geo = shp_lonlat, ntiles = 20, sext = TRUE)
 }
 \references{
@@ -49,6 +51,7 @@ soil, and land cover on plant species distribution in the European Alps.
 Ecological Monographs, 91(2), e01433. \doi{10.1002/ecm.1433}
 }
 \seealso{
-\code{\link{get_gbif}}() which uses this tiling internally for
-large extents.
+\code{\link{get_gbif}}(), whose \code{"search"} method uses this
+tiling only as a fallback, above 10,000 records when the GBIF density map
+cannot be used (see "Methods" in \code{?get_gbif}).
 }

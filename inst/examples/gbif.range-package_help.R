@@ -50,7 +50,7 @@ obs <- obs[!is.na(obs$year), ]
 
 # Inspect the GBIF backbone interpretation used by the package.
 status <- get_status("Ailuropoda melanoleuca")
-status
+print(status)
 
 # Build the range.
 panda_range <- get_range(
@@ -104,7 +104,7 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     verbose = FALSE
   )
 
-  split_summary[, c("species_name", "n_records", "species_file")]
+  print(split_summary[, c("species_name", "n_records", "species_file")])
 
   # The batch step resolves "eco_terra" with read_ecoreg(), so it needs the
   # remote source to be reachable.
@@ -120,16 +120,11 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  range_summary[, c("species_name", "n_points", "range_file")]
+  print(range_summary[, c("species_name", "n_points", "range_file")])
 
   # Read the saved ranges back from disk and plot both species together.
   range_one <- read_range_rds(range_summary$range_file[1])

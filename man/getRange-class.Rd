@@ -4,12 +4,23 @@
 \name{getRange-class}
 \alias{getRange-class}
 \alias{getRange}
+\alias{show,getRange-method}
 \title{Reference Class for \code{get_range()} Results}
+\usage{
+\S4method{show}{getRange}(object)
+}
+\arguments{
+\item{object}{A \code{getRange} object.}
+}
 \value{
 A generator object of reference class \code{"getRange"}, used to
-instantiate objects with two fields: \code{init.args} (the original
-arguments used to build the range map) and \code{rangeOutput} (the
-resulting spatial output).
+instantiate objects with three fields: \code{init.args} (the original
+arguments used to build the range map), \code{rangeOutput} (the
+resulting spatial output) and \code{diagnostics} (a short summary of what
+\code{get_range()} did; \code{NULL} for objects of gbif.range < 2.0.0).
+Printing an object (typing its name) shows a short summary: species and
+strategy, locations used / outside / isolated, the number of ecoregions and
+the output type. The fields themselves are unchanged.
 }
 \description{
 Stores the original arguments used to build a range map and the resulting

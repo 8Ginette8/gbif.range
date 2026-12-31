@@ -26,9 +26,10 @@
 #' @param conf_match Numeric. Confidence threshold between 0 and 100 for the
 #' GBIF backbone match. Default is \code{80}.
 #' @param geo Spatial object. Used to restrict the query extent. Accepted classes
-#' are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygon},
-#' \code{SpatialPolygonDataFrame}, \code{SpatVector}, and \code{sf}. The
-#' default \code{NULL} queries the whole globe.
+#' are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygons},
+#' \code{SpatialPolygonsDataFrame}, \code{SpatVector}, and \code{sf}. The
+#' default \code{NULL} queries the whole globe. Only the bounding box of
+#' \code{geo} is used (as in \code{get_gbif()}).
 #' @param has_xy Logical. If \code{TRUE} (default), count only records with
 #' coordinates. If \code{FALSE}, count only records without coordinates. If
 #' \code{NULL}, count all records.
@@ -50,8 +51,7 @@
 #' counted by this function.
 #' @example inst/examples/get_gbif_count_help.R
 #' @importFrom terra ext vect
-#' @importFrom rgbif name_backbone occ_search
-#' @importFrom CoordinateCleaner cd_ddmm cd_round
+#' @importFrom rgbif name_backbone occ_count
 #' @export
 get_gbif_count <- function(sp_name = NULL,
 					search = TRUE,
@@ -63,253 +63,60 @@ get_gbif_count <- function(sp_name = NULL,
 					conf_match = 80,
 					geo = NULL,
 					has_xy = TRUE,
-          spatial_issue = FALSE,
-          verbose = TRUE) {
-	
+					spatial_issue = FALSE,
+					verbose = TRUE) {
+
 	######################################################
 	### Stop messages
 	######################################################
 
 
-  	# General
-  	check_character_vector(sp_name, "sp_name")
-    check_logical(search, "search")
-    check_numeric(conf_match, "conf_match")
-    check_logical(verbose, "verbose")
+	# General
+	check_character_vector(sp_name, "sp_name")
+	if (length(sp_name) > 1) {
+		stop("Give one species name at a time in 'sp_name' (", length(sp_name),
+			" given); loop over the names for several species.", call. = FALSE)
+	}
+	check_logical(search, "search")
+	check_numeric(conf_match, "conf_match")
+	check_logical(verbose, "verbose")
 
-    # Geo class
-    spatial.class <- c("Extent", "SpatExtent", "SpatialPolygon",
-    	"SpatialPolygonDataframe", "SpatVector", "sf")
-    if (!is.null(geo)) {
-    	if (!class(geo)[1] %in% spatial.class) {
-       	stop("Wrong 'geo' class (not a spatial object)...")
-      }
-    }
-
-  	
-  	#############################################################
-  	### Convert to SpatVect if class is 'sf' + convert to extent
-  	#############################################################
-
-
-  	# Set geo.ref for study area
-    if (!is.null(geo) && !isTRUE(all.equal(geo, terra::ext()))) {
-      if (class(geo)[1] %in% "sf") {
-        geo <- terra::vect(geo)
-      }
-      if (!(class(geo) %in% "SpatExtent")) {
-        geo <- terra::ext(geo)
-      }
-      geo.ref <- paste0(
-        "POLYGON((", geo$xmin, " ", geo$ymin, ", ",
-          geo$xmax, " ", geo$ymin, ", ",
-          geo$xmax, " ", geo$ymax, ", ",
-          geo$xmin, " ", geo$ymax, ", ",
-          geo$xmin, " ", geo$ymin, "))"
-      )
-    } else {
-      geo.ref <- NULL
-    }
+	# Geo class
+	spatial.class <- c("Extent", "SpatExtent", "SpatialPolygon", "SpatialPolygons",
+		"SpatialPolygonDataframe", "SpatialPolygonsDataFrame", "SpatVector", "sf")
+	if (!is.null(geo)) {
+		if (!class(geo)[1] %in% spatial.class) {
+			stop("Wrong 'geo' class (not a spatial object)...")
+		}
+	}
 
 
-  	######################################################
-  	### Backbone harmonization and N records
-  	######################################################
+	######################################################
+	### Backbone harmonization and N records (as get_gbif())
+	######################################################
 
 
-  	if (!search){
-      # Search input name via fuzzy match and direct search
-      bsearch <- rgbif::name_backbone(sp_name,
-      	rank = rank,
-      	phylum = phylum,
-      	class = class,
-      	order = order,
-      	family = family,
-      	verbose = FALSE,
-      	strict = FALSE)
+	sp.key <- tryCatch(.gbif_match_taxon(sp_name, search = search, rank = rank,
+		phylum = phylum, class = class, order = order, family = family,
+		conf_match = conf_match, verbose = verbose),
+		gbif_name_error = function(e) {
+			message("GBIF name matching failed for '", sp_name, "' (",
+				conditionMessage(e), "). Check the connection and try again later.")
+			NULL
+		})
+	if (is.null(sp.key)) return(NULL)
 
-    } else {
-      # Search input name via strict match and refined search
-      bsearch <- rgbif::name_backbone(sp_name,
-      	verbose = TRUE,
-      	strict = TRUE)
+	if (!is.null(geo) && isTRUE(all.equal(geo, terra::ext()))) geo <- NULL
+	geo <- .gbif_geo(geo)
+	counts <- .gbif_counts(sp.key, has_xy, spatial_issue, geo$wkt)
+	if (isTRUE(verbose)) {
+		.gbif_print_counts(counts, has_xy, spatial_issue, geo$wkt)
+	}
 
-      q.crit <- !vapply(
-      	list(rank, phylum, class, order, family),
-      	is.null,
-      	logical(1)
-      )
-
-      # Filter by the supplied criteria if results are available
-      if (!bsearch$matchType[1] %in% "NONE"){ 
-        if (any(q.crit)){
-          id.crit <- c("rank", "phylum", "class", "order", "family")[q.crit]
-          p.crit <- unlist(list(rank, phylum, class, order, family)[q.crit])
-          n.test <- id.crit %in% names(bsearch)
-
-          if (any(n.test)){
-            # selecting which
-            id.crit2 <- id.crit[n.test]
-            p.crit2 <- p.crit[n.test]
-
-            # Apply the requested criteria
-            for (i in seq_along(id.crit2)){
-              bsearch <- bsearch[
-                c(bsearch[, id.crit2[i]])[[1]] %in% p.crit2[i],
-              ]
-
-              if (nrow(bsearch) == 0){
-                bsearch <- data.frame(matchType = "NONE")
-              }
-            }
-          }
-
-          if (!all(n.test)){
-            pp <- paste(id.crit[!n.test], collapse = ", ")
-            warning(
-            		"'", pp, 
-            		"' level(s) not available in GBIF, could not be employed...",
-            		"\n"
-            )
-          }
-        }
-      }
-      
-      # Continue with or without the supplied criteria
-      if (nrow(bsearch) > 1){
-        if (all(!bsearch$rank %in% c("SPECIES", "SUBSPECIES", "VARIETY"))){
-          if (isTRUE(verbose)) message("Not match found... ")
-          return(NULL)
-
-        } else {
-          s.keep <- bsearch[bsearch$rank %in%
-          								c("SPECIES" ,"SUBSPECIES" ,"VARIETY"),]
-          s.keep <- s.keep[s.keep$status %in% c("ACCEPTED", "SYNONYM"),]
-          if (nrow(s.keep) == 0){
-            if (isTRUE(verbose)) message("Not match found... ")
-            return(NULL)
-
-          } else if (nrow(s.keep) > 1){
-
-            # If only subspecies and variety are found, prioritize one
-            if (all(s.keep$rank %in% c("VARIETY", "SUBSPECIES"))){
-              if ("var." %in% strsplit(sp_name," ")[[1]]){
-                bsearch <- s.keep[s.keep$rank %in% "VARIETY", ]
-                if (nrow(bsearch) == 0){
-                  bsearch <- s.keep[s.keep$rank %in% "SUBSPECIES", ]
-                }
-
-              } else {
-                bsearch <- s.keep[s.keep$rank %in% "SUBSPECIES", ]
-              }
-
-            } else {
-              bsearch <- s.keep[s.keep$rank %in% "SPECIES", ]
-            }
-
-            focp.key <- c("familyKey", "orderKey", "classKey", "phylumKey")
-            coltax <- focp.key  %in% colnames(bsearch)
-            key.test <- bsearch[ ,focp.key[coltax]]
-
-            if (any(bsearch$status %in% "ACCEPTED") &&
-            						length(unique(key.test[, 1])) == 1){
-            	bsearch <- bsearch[bsearch$status %in% "ACCEPTED", ]
-            }
-
-          } else {
-            bsearch <- s.keep
-          }
-          # If not the same species overall return empty
-          s.usp <- length(unique(bsearch$speciesKey)) == 1
-          if (!s.usp){
-            if (isTRUE(verbose)) {
-              message(
-                "No synonyms distinction could be made. Consider using phylum/class/order/family... "
-              )
-            }
-            return(NULL)
-
-          } else {
-            bsearch <- bsearch[1, ]
-          } 
-        }
-      }
-    }
-
-    if (bsearch$matchType %in% "NONE") {
-      if (isTRUE(verbose)) message("No species name found... ")
-      return(NULL)
-    }
-
-    if (bsearch$confidence[1] < conf_match) {
-      if (isTRUE(verbose)) message("Confidence match not high enough... ")
-      return(NULL)
-    }  
-
-  	# Get the accepetedKey
-  	if (bsearch$status %in% "SYNONYM"){
-  		sp.key <- bsearch$acceptedUsageKey
-
-  	} else {
-  		sp.key <- bsearch$usageKey
-  	}
-
-  	# Check number of records in total first
-    gbif.total <- rgbif::occ_count(
-      taxonKey = sp.key,
-      hasCoordinate = NULL,
-      hasGeospatialIssue = NULL,
-      geometry = NULL
-    )
-
-    gbif.records <- rgbif::occ_count(
-      taxonKey = sp.key,
-      hasCoordinate = has_xy,
-      hasGeospatialIssue = spatial_issue,
-      geometry = geo.ref
-    )
-
-    # Print summary
-    l <- sprintf(
-      "%-29s : %10d",
-      c("Total number (all records)", "Kept records"),
-      c(gbif.total, gbif.records)
-    )
-    w <- max(nchar(l)) + 4
-
-    if (isTRUE(verbose)) {
-      message(
-        paste0(
-          "|",strrep("-",w-2),"|\n| ",
-          paste(l,collapse=" |\n| ")," |\n|",strrep("-",w-2),"|\n"
-        ),
-        appendLF = FALSE
-      )
-
-      fmt <- function(x) if (is.null(x)) "NULL" else as.character(x)
-      message("| Kept records according to parameters:")
-
-      # Print additional information depending if global or regional
-      if (is.null(geo.ref)) {
-        message(sprintf("| spatial_issue = %s, has_xy = %s",
-                    fmt(spatial_issue), fmt(has_xy)))
-      } else {
-        message(sprintf(
-          paste0(
-            "| spatial_issue = %s, has_xy = TRUE by default ",
-            "('geo' was set)"
-          ),
-          fmt(spatial_issue)
-          )
-        )
-      }
-    }
-
-  	# Cancel request if n==0
-  	if (gbif.records == 0 ) {
-  		if (isTRUE(verbose)) message("No species records found... ")
-  		return(NULL)
-  	}
-  	return(c(gbif.total, gbif.records))
+	# Cancel request if n == 0
+	if (counts[["kept"]] == 0) {
+		if (isTRUE(verbose)) message("No species records found...")
+		return(NULL)
+	}
+	unname(counts)
 }
-	

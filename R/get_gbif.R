@@ -6,12 +6,15 @@
 #' Downloads occurrence records from GBIF for a focal taxon, resolving the
 #' input name against the GBIF backbone taxonomy and querying by accepted
 #' taxon key — thereby capturing records linked to synonyms and infra-specific
-#' taxa (subspecies, varieties) in the same way as the GBIF website. Three
-#' retrieval methods are available: \code{method = "auto"} (), rgbif-credential
-#' \code{method = "download"} () and \code{method = "grid"} (). Selecting
-#' \code{method = "auto"} picks one strategy inferred from the number of records
-#' and the study \code{grain}. A series of filters can be applied to clean records
-#' for spatial analyses and range mapping.
+#' taxa (subspecies, varieties) in the same way as the GBIF website. Four
+#' retrieval methods are available: \code{method = "search"} (occurrence
+#' search, up to 80,000 records, no GBIF account needed),
+#' \code{method = "download"} (any number of records; needs a GBIF account and
+#' returns a citable DOI), \code{method = "grid"} (one point per occupied
+#' ~10 km cell, for very large queries at coarse grain), and
+#' \code{method = "auto"} (default), which picks one of these from the number
+#' of records and the study \code{grain}. A series of filters can be applied to
+#' clean records for spatial analyses and range mapping.
 #' 
 #' @param sp_name Character. String with the species name. Scientific names at
 #' genus-species level are expected; fuzzy matching is available when
@@ -32,9 +35,13 @@
 #' @param conf_match Numeric. Confidence threshold between 0 and 100 for the
 #' GBIF backbone match. Default is \code{80}.
 #' @param geo Spatial object. Used to restrict the query extent. Accepted classes
-#' are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygon},
-#' \code{SpatialPolygonDataFrame}, \code{SpatVector}, and \code{sf}. The
-#' default \code{NULL} queries the whole globe.
+#' are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygons},
+#' \code{SpatialPolygonsDataFrame}, \code{SpatVector}, and \code{sf}. The
+#' default \code{NULL} queries the whole globe. Only the bounding box of
+#' \code{geo} is used, for every method (as in earlier versions): records are
+#' counted and retrieved within the box, and records outside a polygon are not
+#' removed. To keep only records inside a polygon, clip the output yourself,
+#' e.g. with \code{terra::is.related()}.
 #' @param has_xy Logical. If \code{TRUE} (default), keep only records with
 #' coordinates. If \code{FALSE}, keep only records without coordinates. If
 #' \code{NULL}, keep all records.
@@ -74,21 +81,26 @@
 #' \code{CoordinateCleaner::cd_round()} is used.
 #' @param ntries Numeric. Number of download attempts before giving up after
 #' GBIF or \code{rgbif} errors. Default is \code{10}.
-#' @param error_skip Logical. If \code{TRUE}, return an empty result when all
-#' download attempts fail.
-#' @param occ_samp Numeric. Maximum number of GBIF occurrences sampled per
-#' geographic tile. Default is \code{10000}.
-#' @param should_use_occ_download Logical. If \code{TRUE}, use
-#' \code{rgbif::occ_download()} instead of \code{rgbif::occ_search()}.
-#' This requires GBIF credentials. Default is \code{FALSE}.
-#' @param occ_download_user Character. GBIF username. Required if
-#' \code{should_use_occ_download = TRUE}.
-#' @param occ_download_pwd Character. GBIF password. Required if
-#' \code{should_use_occ_download = TRUE}.
-#' @param occ_download_email Character. GBIF email address. Required if
-#' \code{should_use_occ_download = TRUE}.
+#' @param error_skip Logical. If \code{TRUE}, return an empty result with a
+#' warning (shown whatever \code{verbose}) when a GBIF request still fails
+#' after \code{ntries} attempts. If \code{FALSE}, stop with the same message.
+#' @param occ_samp Removed in 2.0.0 (it kept the first records of each tile,
+#' not a random sample). Giving it stops with a message; use
+#' \code{method = "grid"} for species with many records.
+#' @param should_use_occ_download Removed in 2.0.0. Giving it stops with a
+#' message; use \code{method = "download"} instead of \code{TRUE}.
+#' @param occ_download_user Character. GBIF username, needed when the method
+#' is \code{"download"}. If \code{NULL}, the environment variable
+#' \code{GBIF_USER} is used.
+#' @param occ_download_pwd Character. GBIF password (or \code{GBIF_PWD}).
+#' @param occ_download_email Character. GBIF email address (or
+#' \code{GBIF_EMAIL}).
 #' @param verbose Logical. Should progress messages be printed? Default is
-#' \code{TRUE}.
+#' \code{TRUE}. In an interactive session, a line \code{running \\ 45\%} shows the share of
+#' records received (search) or of map tiles received (grid); it is erased
+#' when done and never shown in scripts or reports.
+#' @param method Character. Retrieval method: \code{"auto"} (default),
+#' \code{"search"}, \code{"download"} or \code{"grid"}. See \strong{Methods}.
 #' @param ... Additional arguments passed to \code{CoordinateCleaner::cd_round()}.
 #' @details
 #' The function follows the same taxonomic matching logic used by the GBIF
@@ -133,13 +145,18 @@
 #' \strong{establishment}: available \code{degreeOfEstablishment} values are
 #' \code{"native"}, \code{"casual"}, \code{"released"}, \code{"reproducing"},
 #' \code{"established"}, \code{"colonising"}, \code{"invasive"},
-#' \code{"widespreadInvasive"}, \code{"managed"}, \code{"captive"},
-#' \code{"cultivated"}, \code{"unestablished"}, and \code{"failing"}. The
-#' default keeps native and broadly established records; records with no
+#' \code{"widespreadInvasive"}, \code{"spreading"}, \code{"naturalized"},
+#' \code{"managed"}, \code{"captive"}, \code{"cultivated"},
+#' \code{"unestablished"}, and \code{"failing"}. The default keeps native
+#' and free-living (casual to naturalized) records; records with no
 #' \code{degreeOfEstablishment} information are always kept regardless of
 #' the selected values. See
 #' (\href{https://dwc.tdwg.org/list/#dwc_degreeOfEstablishment}{here}) for a
-#' description of each category.
+#' description of each category. With \code{method = "download"}, this
+#' filter is applied by GBIF in the download request (same rule:
+#' selected values or no value), because the download format has no
+#' \code{degreeOfEstablishment} column; the \code{filter_log} therefore
+#' shows 0 records removed at the establishment step.
 #'
 #' \strong{add_infos}: the default output always includes \code{"taxonKey"},
 #' \code{"scientificName"}, \code{"acceptedTaxonKey"},
@@ -151,12 +168,58 @@
 #' \code{"taxonomicStatus"}, \code{"taxonRank"}, and
 #' \code{"degreeOfEstablishment"}. Any additional field name accepted by the
 #' GBIF occurrence API can be requested via \code{add_infos}; see the full
-#' list (\href{https://www.gbif.org/developer/occurrence}{here}).
+#' list (\href{https://www.gbif.org/developer/occurrence}{here}). With
+#' \code{method = "download"}, \code{"acceptedScientificName"},
+#' \code{"acceptedTaxonKey"}, \code{"country"}, \code{"taxonomicStatus"}
+#' and \code{"degreeOfEstablishment"} are \code{NA}: GBIF's download format
+#' (SIMPLE_CSV) does not include them. The same holds for any \code{add_infos}
+#' field that SIMPLE_CSV does not include (e.g. \code{"habitat"}).
 #'
-#' If the requested extent contains many records, the query is fragmented into
-#' spatial tiles so that individual API calls remain manageable. Tiles are
-#' refined until each contains fewer than 10,000 records, which is faster and
-#' more robust than relying on a single large request.
+#' \strong{Methods}:
+#'
+#' - \code{"search"}: records from the GBIF occurrence search API. Above
+#' 10,000 records, the query is split into spatial windows of at most 10,000
+#' records each, built from the species' GBIF density map (one request). The
+#' map only counts records with coordinates and without geospatial issues, so
+#' it is used only with the defaults \code{has_xy = TRUE} and
+#' \code{spatial_issue = FALSE} and when \pkg{protolite} is installed;
+#' otherwise the windows are found with repeated \code{occ_count()} calls, as in
+#' earlier versions (slower). With \code{has_xy} not \code{TRUE} the query is
+#' not split (records without coordinates lie in no window) and is paged whole,
+#' which is slower for many records. Two pages are requested at a time, and one at a time after GBIF answers "too many
+#' requests". Search is limited to 80,000 records, to keep it reasonably
+#' fast: above that, use \code{"grid"} or \code{"download"}. All filters apply.
+#' - \code{"download"}: one GBIF download (\code{rgbif::occ_download()}).
+#' Needs a GBIF account; the download key and DOI are kept as attributes and
+#' returned by \code{get_doi()}. All filters apply.
+#' - \code{"grid"}: one point per occupied ~10 km cell of the GBIF density map
+#' (zoom 3), with the number of records in column \code{n}. Only the taxon,
+#' \code{basis}, \code{time_period} and \code{geo} are applied (by GBIF;
+#' with \code{time_period}, records without a year are left out, unlike
+#' \code{"search"} and \code{"download"}, which keep them);
+#' record-level filters (e.g. \code{duplicates}, \code{centroids},
+#' coordinate uncertainty) cannot apply, and a warning names those changed
+#' from their default. Contributing datasets are kept in
+#' \code{attr(x, "datasets")} for \code{get_doi()}. Needs the \pkg{protolite}
+#' package. At fine grain, a cell may hold records only precise to 10 km or
+#' more: use \code{"download"} there.
+#' - \code{"auto"}: records are counted within the \code{geo} box. With
+#' \code{grain} \eqn{\ge}{>=} 10 km, \code{"search"} up to 10,000 records and
+#' \code{"grid"} above; with \code{grain} < 10 km, \code{"search"} up to 80,000
+#' records and \code{"download"} above (with no GBIF account, the function
+#' stops with a message, or returns an empty result if
+#' \code{error_skip = TRUE}). If \pkg{protolite} is not installed,
+#' \code{"search"} is used instead of \code{"grid"} up to 80,000 records, with
+#' a message (slower; above 80,000 records the function asks to install it).
+#' With \code{has_xy} not \code{TRUE}, records without coordinates cannot be
+#' gridded or split by area: \code{"search"} up to 80,000 records and
+#' \code{"download"} above, at any grain. The chosen method is printed and
+#' stored in \code{attr(x, "method")}.
+#' Why: search is fast for a few thousand records but slow for many. At a
+#' grain of 10 km or more, ~10 km cells are as fine as the study needs, so
+#' grid gives the same range in seconds. Below 10 km, cells are too coarse, so
+#' the records themselves are needed, and download is the fastest way to get
+#' many of them.
 #'
 #' Post-download filtering can remove records outside the study extent,
 #' duplicated coordinates, absences, unwanted bases of record, records with low
@@ -177,10 +240,12 @@
 #' - if 11 m > \code{grain} \eqn{\ge}{>=} 1.1 m, coordinates with at least
 #' 5 decimals are kept
 #' @return A \code{getGBIF} object (a data.frame subclass) containing the
-#' requested occurrence data. The object may also carry the attributes
-#' \code{filter_log}, which records how many rows were removed at each
-#' filtering step, and \code{no_xy}, which stores records without coordinates
-#' when they are requested.
+#' requested occurrence data (for \code{"grid"}: \code{input_search},
+#' \code{decimalLongitude}, \code{decimalLatitude} and \code{n}). Attributes:
+#' \code{method} (the method used), \code{filter_log} (rows removed at each
+#' filtering step), \code{no_xy} (records without coordinates),
+#' \code{datasets} (grid: contributing datasets and their record counts),
+#' \code{download_key} and \code{download_doi} (download).
 #'
 #' Taxonomic harmonization is reflected in the output columns rather than by
 #' replacing all names with a single accepted label. In particular,
@@ -211,7 +276,7 @@
 #' extensive occurrence cleaning.
 #' @example inst/examples/get_gbif_help.R
 #' @importFrom terra ext vect
-#' @importFrom rgbif name_backbone occ_search
+#' @importFrom rgbif name_backbone occ_count
 #' @importFrom CoordinateCleaner cd_ddmm cd_round
 #' @importFrom stats na.omit
 #' @export
@@ -233,7 +298,8 @@ get_gbif <- function(sp_name = NULL,
 						"HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OCCURRENCE",
 						"MATERIAL_CITATION", "MATERIAL_SAMPLE", "LITERATURE"),
 					establishment = c('native','casual','released','reproducing',
-						'established','colonising','invasive','widespreadInvasive'),
+						'established','colonising','invasive','widespreadInvasive',
+						'spreading','naturalized'),
 					add_infos = NULL,
 					time_period = c(1000,3000),
 					identic_xy = FALSE,
@@ -241,21 +307,43 @@ get_gbif <- function(sp_name = NULL,
 					centroids = FALSE,
 					ntries = 10,
 					error_skip = TRUE,
-					occ_samp = 10000,
-					should_use_occ_download = FALSE,
+					occ_samp = NULL,
+					should_use_occ_download = NULL,
 					occ_download_user = NULL,
 					occ_download_pwd = NULL,
 					occ_download_email = NULL,
 					verbose = TRUE,
+					method = c("auto", "search", "download", "grid"),
 					...) {
-	
+
 	######################################################
 	### Stop messages
 	######################################################
 
 
+	# Removed arguments (stops kept for 2.0.x, to be dropped in 2.1)
+	if (!is.null(occ_samp)) {
+		stop("'occ_samp' was removed in gbif.range 2.0.0 (it kept the first records of ",
+			"each tile, not a sample). Use method = 'grid' for species with many ",
+			"records.", call. = FALSE)
+	}
+	if (!is.null(should_use_occ_download)) {
+		stop("'should_use_occ_download' was removed in gbif.range 2.0.0. Use ",
+			"method = 'download' (instead of TRUE) or method = 'search' (instead of ",
+			"FALSE).", call. = FALSE)
+	}
+	method <- match.arg(method)
+
+	# GBIF's "too many requests" waits are reported only when verbose
+	old.quiet <- options(gbif.range.quiet = !isTRUE(verbose))
+	on.exit(options(old.quiet), add = TRUE)
+
 	# General
 	check_character_vector(sp_name, "sp_name")
+	if (length(sp_name) > 1) {
+		stop("Give one species name at a time in 'sp_name' (", length(sp_name),
+			" given); loop over the names for several species.", call. = FALSE)
+	}
 	check_logical(search, "search")
 	check_numeric(conf_match, "conf_match")
 	check_numeric(grain, "grain")
@@ -268,8 +356,6 @@ get_gbif <- function(sp_name = NULL,
 	check_logical(centroids, "centroids")
 	check_numeric(ntries, "ntries")
 	check_logical(error_skip, "error_skip")
-	check_numeric(occ_samp, "occ_samp")
-	check_logical(should_use_occ_download, "should_use_occ_download")
 
 	# Basis of records
 	allb <- c('OBSERVATION', 'HUMAN_OBSERVATION', 'MACHINE_OBSERVATION',
@@ -281,8 +367,8 @@ get_gbif <- function(sp_name = NULL,
 
 	# Establishment
 	alle <- c('native', 'casual', 'released', 'reproducing', 'established',
-		'colonising', 'invasive', 'widespreadInvasive', 'managed', 'captive',
-		'cultivated', 'released', 'unestablished', 'failing')
+		'colonising', 'invasive', 'widespreadInvasive', 'spreading', 'naturalized',
+		'managed', 'captive', 'cultivated', 'unestablished', 'failing')
 	if (!all(establishment %in% alle) || is.null(establishment)) {
 		stop("Wrong given 'establishment', see function help --> ?get_gbif()")
 	}
@@ -295,8 +381,8 @@ get_gbif <- function(sp_name = NULL,
 	}
 
 	# Geo class
-	spatial.class <- c("Extent", "SpatExtent", "SpatialPolygon",
-		"SpatialPolygonDataframe", "SpatVector", "sf")
+	spatial.class <- c("Extent", "SpatExtent", "SpatialPolygon", "SpatialPolygons",
+		"SpatialPolygonDataframe", "SpatialPolygonsDataFrame", "SpatVector", "sf")
 	if (!is.null(geo)) {
 		if (!class(geo)[1] %in% spatial.class) {
 			stop("Wrong 'geo' class (not a spatial object)...")
@@ -309,12 +395,11 @@ get_gbif <- function(sp_name = NULL,
 	######################################################
 
 
-	# For precision and 'cd_ddmm'
-		# Convert grain to needed units
+	# Grain in the needed units
 	grain_km  <- grain
 	grain_m   <- grain_km * 1000
 
-	# For fields
+	# Fields
 	gbif.info <- c('taxonKey', 'scientificName', 'acceptedTaxonKey',
 		'acceptedScientificName', 'individualCount', 'occurrenceStatus',
 		'establishmentMeans', 'degreeOfEstablishment', 'decimalLatitude',
@@ -323,7 +408,7 @@ get_gbif <- function(sp_name = NULL,
 		'publishingOrgKey', 'taxonomicStatus', 'taxonRank', add_infos)
 	gbif.info <- gbif.info[order(gbif.info)]
 
-	# Create an empty ouptut
+	# Empty output
 	e.output <- getGBIF(
 		data.frame(matrix(
 			ncol = length(gbif.info),
@@ -340,20 +425,43 @@ get_gbif <- function(sp_name = NULL,
 		stringsAsFactors = FALSE
 	)
 
-	# Print helper for one-shot status messages (suppressible via message()/verbose)
-	# NOTE: message() inserts a space between separate arguments (it calls
-	# paste(..., collapse = "") internally, sep defaults to " "), unlike
-	# cat(..., sep = ""). paste0() here pre-concatenates with no separator so
-	# every existing vcat() call site reproduces the original cat() output
-	# exactly, character for character.
+	# Print helper for one-shot status messages. message() inserts no
+	# separator once the arguments are pasted with paste0().
 	vcat <- function(...) {
 		if (isTRUE(verbose)) message(paste0(...), appendLF = FALSE)
 	}
 
-	# Print helper for the in-place "\r" progress bar: message() cannot cleanly
-	# overwrite a line in place across terminals/IDEs, so this stays on cat().
-	vcat_progress <- function(..., sep = "") {
-		if (isTRUE(verbose)) cat(..., sep = sep)
+	# Empty output, with the method (once known) like every other output
+	empty <- function() {
+		attr(e.output, "method") <- if (method == "auto") NULL else method
+		e.output
+	}
+
+	# A GBIF request that failed for good: one warning, whatever 'verbose'
+	# (error_skip = TRUE), or an error with the same text
+	fail_request <- function(what, e) {
+		msg <- if (inherits(e, "gbif_request_error")) {
+			paste0("GBIF ", what, " failed for '", sp_name, "' (taxonKey ", sp.key,
+				") after ", e$attempts, " attempt(s) (", e$cause, "). No records ",
+				"returned. Try again later, or raise 'ntries'.")
+		} else {
+			paste0("GBIF ", what, " failed for '", sp_name, "' (taxonKey ", sp.key,
+				"): ", conditionMessage(e), ". No records returned. Try again later.")
+		}
+		if (error_skip) {
+			warning(msg, call. = FALSE)
+			return(empty())
+		}
+		stop(msg, call. = FALSE)
+	}
+
+	# Stop, or return the empty output with a message if error_skip = TRUE
+	fail <- function(msg) {
+		if (error_skip) {
+			if (isTRUE(verbose)) message(msg)
+			return(empty())
+		}
+		stop(msg, call. = FALSE)
 	}
 
 
@@ -362,534 +470,157 @@ get_gbif <- function(sp_name = NULL,
 	######################################################
 
 
-	if (!search) {
-	# Search input name via fuzzy match and direct search
-	bsearch <- rgbif::name_backbone(
-		sp_name,
-		rank = rank,
-		phylum = phylum,
-		class = class,
-		order = order,
-		family = family,
-		verbose = FALSE,
-		strict = FALSE
-	)
-
-	} else {
-		# Search input name via strict match and refined search
-		bsearch <- rgbif::name_backbone(
-			sp_name,
-			verbose = TRUE,
-			strict = TRUE
-		)
-
-		q.crit <- !vapply(
-			list(rank, phylum, class, order, family),
-			is.null,
-			logical(1)
-		)
-
-		# Filter by the supplied criteria if results are available
-		if (!bsearch$matchType[1] %in% "NONE") { 
-			if (any(q.crit)) {
-				id.crit <- c("rank", "phylum", "class", "order", "family")[q.crit]
-				p.crit <- unlist(list(rank, phylum, class, order, family)[q.crit])
-				n.test <- id.crit %in% names(bsearch)
-
-				if (any(n.test)) {
-					# Selecting which
-					id.crit2 <- id.crit[n.test]
-					p.crit2 <- p.crit[n.test]
-
-					# Apply the requested criteria
-					for (i in seq_along(id.crit2)) {
-						bsearch <- bsearch[c(bsearch[, id.crit2[i]])[[1]] %in% p.crit2[i],]
-
-						if (nrow(bsearch) == 0){
-							bsearch <- data.frame(matchType = "NONE")
-						}
-					}
-				}
-
-				if (!all(n.test)){
-					pp <- paste(id.crit[!n.test], collapse = ", ")
-					warning(
-						"'", pp, 
-						"' level(s) not available in GBIF, could not be employed...\n"
-					)
-				}
-			}
-		}
-		 
-		# Continue with or without the supplied criteria
-		if (nrow(bsearch) > 1) {
-			if (all(!bsearch$rank %in% c("SPECIES", "SUBSPECIES", "VARIETY"))) {
-				if (isTRUE(verbose)) message("Not match found...")
-				return(e.output)
-
-			} else {
-				s.keep <- bsearch[bsearch$rank %in%
-					c("SPECIES" ,"SUBSPECIES" ,"VARIETY"),]
-				s.keep <- s.keep[s.keep$status %in% c("ACCEPTED", "SYNONYM"),]
-				if (nrow(s.keep) == 0) {
-					if (isTRUE(verbose)) message("Not match found...")
-					return(e.output)
-
-				} else if (nrow(s.keep) > 1) {
-					# If only subspecies and variety are found, prioritize one
-					if (all(s.keep$rank %in% c("VARIETY", "SUBSPECIES"))) {
-						if ("var." %in% strsplit(sp_name," ")[[1]]) {
-							bsearch <- s.keep[s.keep$rank %in% "VARIETY", ]
-							if (nrow(bsearch) == 0) {
-								bsearch <- s.keep[s.keep$rank %in% "SUBSPECIES", ]
-							}
-
-						} else {
-							 bsearch <- s.keep[s.keep$rank %in% "SUBSPECIES", ]
-						}
-
-					} else {
-						bsearch <- s.keep[s.keep$rank %in% "SPECIES", ]
-					}
-
-					focp.key <- c("familyKey", "orderKey", "classKey", "phylumKey")
-					coltax <- focp.key  %in% colnames(bsearch)
-					key.test <- bsearch[ ,focp.key[coltax]]
-
-					if (any(bsearch$status %in% "ACCEPTED") &&
-						length(unique(key.test[, 1])) == 1) {
-						bsearch <- bsearch[bsearch$status %in% "ACCEPTED", ]
-					}
-
-				} else {
-					bsearch <- s.keep
-				}
-
-				# If not the same species overall return empty
-				s.usp <- length(unique(bsearch$speciesKey)) == 1
-				if (!s.usp) {
-					if (isTRUE(verbose)) {
-						message(
-							"No synonyms distinction could be made. Consider using phylum/class/order/family..."
-						)
-					}
-					return(e.output)
-
-				} else {
-					bsearch <- bsearch[1, ]
-				} 
-			}
-		}
-	}
-
-	if (bsearch$matchType %in% "NONE") {
-		if (isTRUE(verbose)) message("No species name found...")
-		return(e.output)
-	}
-
-	if (bsearch$confidence[1] < conf_match) {
-		if (isTRUE(verbose)) message("Confidence match not high enough...")
-		return(e.output)
-	}  
-
-	# Get the accepetedKey
-	if (bsearch$status %in% "SYNONYM") {
-		sp.key <- bsearch$acceptedUsageKey
-
-	} else {
-		sp.key <- bsearch$usageKey
-	}
-
-
-	#############################################################
-	### Convert to POLYGON
-	#############################################################
-
-
-	if (!is.null(geo)) {
-		if (inherits(geo, "sf")) geo <- terra::vect(geo)
-		if (!inherits(geo, "SpatExtent")) geo <- terra::ext(geo)
-
-		geo.ref <- list(
-			paste0(
-				"POLYGON((", geo$xmin, " ", geo$ymin, ", ",
-					geo$xmax, " ", geo$ymin, ", ",
-					geo$xmax, " ", geo$ymax, ", ",
-					geo$xmin, " ", geo$ymax, ", ",
-					geo$xmin, " ", geo$ymin, "))"
-			)
-		)
-	
-	} else {
-		geo <- terra::ext()
-		geo.ref <- list(NULL)
-	}
-
-	# Check number of records in total first
-	gbif.total <- rgbif::occ_count(
-		taxonKey = sp.key,
-		hasCoordinate = NULL,
-		hasGeospatialIssue = NULL,
-		geometry = NULL
-	)
-
-	gbif.records <- rgbif::occ_count(
-		taxonKey = sp.key,
-		hasCoordinate = has_xy,
-		hasGeospatialIssue = spatial_issue,
-		geometry = geo.ref[[1]]
-	)
-
-	# Print summary
-	l <- sprintf(
-		"%-29s : %10d",
-		c("Total number (all records)", "Kept records"),
-		c(gbif.total, gbif.records)
-	)
-	w <- max(nchar(l)) + 4
-
-	if (isTRUE(verbose)) {
-		message(
-			paste0(
-				"|",strrep("-",w-2),"|\n| ",
-				paste(l,collapse=" |\n| "),
-				" |\n|",strrep("-",w-2),
-				"|\n"
-			),
-			appendLF = FALSE
-		)
-
-		fmt <- function(x) if (is.null(x)) "NULL" else as.character(x)
-		message("| Kept records according to parameters:")
-
-		# Print additional information depending if global or regional
-		if (is.null(geo.ref[[1]])) {
-			message(
-				sprintf(
-					"| spatial_issue = %s, has_xy = %s",
-					fmt(spatial_issue),
-					fmt(has_xy)
-				),
-				appendLF = FALSE
-			)
-		} else {
-			message(
-				sprintf(
-					paste0(
-						"| spatial_issue = %s, has_xy = TRUE by default ",
-						"('geo' was set)"
-					),
-					fmt(spatial_issue)
-				),
-				appendLF = FALSE
-			)
-		}
-	}
-
-	# Cancel request if n==0
-	if (gbif.records == 0 ) {
-		if (isTRUE(verbose)) message("\nNo species records found...")
-		return(e.output)
-	}
-
-
-	######################################################
-	### Find the tiles where obs. < 10'000 observations
-	######################################################
-
-
-	## 1) If species records > 10'000, search for the optimum tiles
-	if (!should_use_occ_download && gbif.records > 10000) {
-
-		vcat("\n...(> 10'000 records) retrieving tiles...")
-
-		# Start with 10 tiles
-		tile.100 <- make_tiles(geo, ntiles = 10, sext = TRUE)
-		geo.tiles <- tile.100[[1]]
-		geo.meta <- lapply(tile.100[[2]], function(x) x[])
-
-		# Check number of records for each tiles
-		gbif.tiles <-
-		vapply(
-			geo.tiles,
-			function(x) {
-				gt.out <- rgbif::occ_count(
-					taxonKey = sp.key,
-					hasCoordinate = has_xy,
-					hasGeospatialIssue = spatial_issue,
-					geometry = x
-				)
-				return(gt.out)
-			},
-			FUN.VALUE = numeric(1)
-		)
-
-		# We make sure that each tile will be fragmented enough
-		# (i.e., < 10'000 species records each)
-		keep.tiles <-
-		lapply(seq_along(gbif.tiles), function(x)
-		{
-			# Which tile
-			tile.n <- gbif.tiles[x]
-
-			# Return NULL or POLYGON if 0 records or > 10'000 records
-			if (tile.n == 0) {return(NULL)}
-			if (tile.n < 10000) {return(geo.tiles[x])}
-
-			# Keep fragmenting if > 10'000 records
-			new.geo <- list(geo.meta[[x]])
-			pol.store <- list()
-			while (length(new.geo) != 0)
-			{
-				m.process <-
-				lapply(seq_along(new.geo), function(y){
-
-					Sys.sleep(3)
-
-					# Convert to extent and create 5 new micro tiles
-					new.ext <- terra::ext(new.geo[[y]])
-					micro.100 <- make_tiles(new.ext, ntiles = 5, sext = TRUE)
-
-					# If micro.100 is NULL return NULL (in case of an incorrect extent)
-					if (is.null(micro.100)) {
-						return(list(NULL,NULL))
-					}
-
-					# Continue
-					micro.tiles <- micro.100[[1]]
-					micro.meta <- lapply(micro.100[[2]], function(z) z[])
-
-					# And count records again
-					gbif.micro <-
-						vapply(
-							micro.tiles,
-							function(z) {
-								gt.out <- try(
-									rgbif::occ_count(
-										taxonKey = sp.key,
-										hasCoordinate = has_xy,
-										hasGeospatialIssue = spatial_issue,
-										geometry = z
-									),
-								silent = TRUE
-							)
-						return(gt.out)
-						},
-						FUN.VALUE = numeric(1)
-					)
-
-					# Transform in 0 when the polygon is too small for occ_search
-					gbif.micro[
-						vapply(
-							gbif.micro,
-							function(z) grepl("Error", z),
-							FUN.VALUE = logical(1)
-						)
-					] <- 0
-					gbif.micro <- as.numeric(gbif.micro)
-
-					# Store if tiles with < 10'000 observations found
-					goody <- micro.tiles[gbif.micro < 10000 & gbif.micro != 0]
-					bady <- micro.meta[!gbif.micro < 10000 & gbif.micro != 0]
-
-					# Return
-					return(list(goody,bady))
-				})
-
-				# Restructure
-				all.good <- lapply(m.process,function(y) y[[1]])
-				all.good[vapply(all.good, is.null, logical(1))] <- NULL
-				all.bad <- lapply(m.process, function(y) y[[2]])
-				all.good[vapply(all.bad, is.null, logical(1))] <- NULL
-
-				# Store if no blocks with > 10'000 observations found
-				pol.store <- c(pol.store, unlist(all.good, recursive = FALSE))
-				new.geo <- unlist(all.bad,recursive = FALSE)
-
-				# Finally remove too small windows (for "invisible" duplicated records)
-				inf.id <- vapply(
-					new.geo,
-					function(y) (y[2] - y[1]) < 1e-7,
-					FUN.VALUE = logical(1)
-				)
-				new.geo <- new.geo[!inf.id]
-			}
-			return(unlist(pol.store, recursive = FALSE))
+	# A failed name request (e.g. no connection): message and empty output,
+	# or an error with error_skip = FALSE
+	sp.key <- tryCatch(.gbif_match_taxon(sp_name, search = search, rank = rank,
+		phylum = phylum, class = class, order = order, family = family,
+		conf_match = conf_match, verbose = verbose),
+		gbif_name_error = function(e) {
+			msg <- paste0("GBIF name matching failed for '", sp_name, "' (",
+				conditionMessage(e), "). No records returned. Check the connection ",
+				"and try again later.")
+			if (!error_skip) stop(msg, call. = FALSE)
+			message(msg)
+			structure(list(), class = "gbif_failed")
 		})
+	if (inherits(sp.key, "gbif_failed") || is.null(sp.key)) return(empty())
 
-		# Final list of POLYGONS with n observations < 10'000 observations
-		geo.ref <- unlist(keep.tiles)
+	# Study area: bounding box of 'geo' (as in 1.9.2)
+	geo <- .gbif_geo(geo)
+
+	# Number of records, counted within the 'geo' box
+	counts <- .gbif_counts(sp.key, has_xy, spatial_issue, geo$wkt)
+	gbif.records <- counts[["kept"]]
+	if (isTRUE(verbose)) .gbif_print_counts(counts, has_xy, spatial_issue, geo$wkt)
+
+	# Cancel request if n == 0
+	if (gbif.records == 0) {
+		if (isTRUE(verbose)) message("No species records found...")
+		return(empty())
 	}
-	
+
 
 	######################################################
-	#################### API Search ######################
+	### Method
 	######################################################
 
 
-	# Information messages
-	if (occ_samp != 10000) {
-		vcat("\n...GBIF records of ", sp_name, ": download of sample starting...\n")
+	if (method == "auto") {
+		method <- .gbif_route(gbif.records, grain_km, has_xy)
+		# Name the limit that decided; grid and download point to the help
+		coarse <- grain_km >= 10 && isTRUE(has_xy)
+		lim <- if (coarse) .GBIF_AUTO_COARSE else .GBIF_AUTO_FINE
+		# In words, not with a math sign (some locales print it as <U+2265>)
+		cond <- if (!isTRUE(has_xy)) "with has_xy not TRUE" else
+			if (coarse) "for a grain of 10 km or more" else "for a grain below 10 km"
+		chosen <- if (method == "search_noproto") "search" else method
+		vcat(sprintf("Automatic choice: method = \"%s\" (%s records%s)\n", chosen,
+			.gbif_fmt(gbif.records),
+			if (gbif.records <= lim) {
+				paste0("; the limit is ", .gbif_fmt(lim), " ", cond)
+			} else {
+				paste0(", above the limit of ", .gbif_fmt(lim), " ", cond,
+					if (chosen != "search") "; see ?get_gbif" else "")
+			}))
+		if (method == "search_noproto") {
+			# always shown, also with verbose = FALSE: not the usual method for this count
+			message("The 'protolite' package is not installed: using search instead of ",
+				"grid (slower). Install it with install.packages('protolite') to get grid ",
+				"outputs (~10 km cells).")
+			method <- "search"
+		}
+	}
+
+	# Explicit search above GBIF's search limit
+	if (method == "search" && gbif.records > .GBIF_SEARCH_CAP) {
+		return(fail(paste0("More than 80,000 records (", .gbif_fmt(gbif.records),
+			"): use method = 'grid' (~10 km cells) or method = 'download'")))
+	}
+
+	# Download: check GBIF credentials before any request
+	if (method == "download") {
+		creds <- .gbif_creds(occ_download_user, occ_download_pwd, occ_download_email)
+		if (any(creds == "")) {
+			return(fail(paste0("This query needs a GBIF download (", .gbif_fmt(gbif.records),
+				" records", if (grain_km < 10) paste0(" at grain ", grain_km, " km") else "",
+				") but GBIF credentials are missing. Give 'occ_download_user', 'occ_download_pwd' ",
+				"and 'occ_download_email', or set GBIF_USER, GBIF_PWD and GBIF_EMAIL. ",
+				"Or use method = 'grid' if ~10 km cells are enough.")))
+		}
+	}
+
+	# Grid: one point per ~10 km cell, returned here (record-level filters do not apply)
+	if (method == "grid") {
+		.gbif_grid_warn(list(has_xy = has_xy, spatial_issue = spatial_issue,
+			duplicates = duplicates, absences = absences, establishment = establishment,
+			add_infos = add_infos, identic_xy = identic_xy, wConverted_xy = wConverted_xy,
+			centroids = centroids))
+		# progress: share of map tiles received
+		if (.progress_start("get_gbif", NA_real_, verbose)) {
+			on.exit(.progress_end("get_gbif"), add = TRUE)
+		}
+		g <- tryCatch(.gbif_grid(sp.key, sp_name, geo, basis, time_period, ntries),
+			error = function(e) e)
+		.progress_end("get_gbif")
+		if (inherits(g, "error")) {
+			# protolite missing is not a request failure
+			if (!inherits(g, "gbif_request_error") && !.gbif_has_protolite()) {
+				return(fail(conditionMessage(g)))
+			}
+			return(fail_request("grid", g))
+		}
+		vcat(sprintf("...grid: %s cells (basis, time_period, geo applied; record-level filters not)\n",
+			.gbif_fmt(nrow(g))))
+		ds <- attr(g, "datasets")
+		out <- getGBIF(g)
+		attr(out, "datasets") <- ds
+		attr(out, "method") <- "grid"
+		return(out)
+	}
+
+
+	######################################################
+	### Retrieval: search or download
+	######################################################
+
+
+	vcat("Downloading the GBIF records of ", sp_name, "...\n")
+	t.dl <- Sys.time()
+	dl.info <- NULL
+	if (method == "download") {
+		dl <- tryCatch(.gbif_download(sp.key, geo, has_xy, spatial_issue, establishment,
+			creds, verbose),
+			error = function(e) e)
+		if (inherits(dl, "error")) return(fail_request("download", dl))
+		dl.info <- dl[c("key", "doi")]
+		gbif.compile <- dl$data
 	} else {
-		vcat("\n...GBIF records of ", sp_name, ": download starting...\n")
+		# progress: share of the counted records received
+		if (.progress_start("get_gbif", gbif.records, verbose)) {
+			on.exit(.progress_end("get_gbif"), add = TRUE)
+		}
+		gbif.compile <- tryCatch(
+			.gbif_search(sp.key, geo, gbif.records, has_xy, spatial_issue, gbif.info,
+				ntries, absences, verbose),
+			error = function(e) e
+		)
+		.progress_end("get_gbif")
+		if (inherits(gbif.compile, "error")) return(fail_request("search", gbif.compile))
 	}
+	if (is.null(gbif.compile) || nrow(gbif.compile) == 0) {
+		if (isTRUE(verbose)) message("No species records found...")
+		return(empty())
+	}
+	vcat(sprintf("%s records downloaded in %.1f s%s\n", .gbif_fmt(nrow(gbif.compile)),
+		as.numeric(difftime(Sys.time(), t.dl, units = "secs")),
+		if (isTRUE(attr(gbif.compile, "throttled"))) {
+			"; GBIF asked to slow down (HTTP 429), rest fetched one at a time"
+		} else ""))
 
-	# Run the gbif search with the acceptedName per chosen tiles
-	batch.search <-
-	lapply(seq_along(geo.ref), function(x)
-	{
-		Sys.sleep(3)
-
-		## Try the download first: may be request overload problems
-		go.tile <- geo.ref[[x]]
-		gbif.search <- if (should_use_occ_download) {
-			
-			## Try to use parameter creds if provided, otherwise use env variables
-			user <- if (is.null(occ_download_user)) {
-				Sys.getenv("GBIF_USER")
-			} else {
-				occ_download_user
-			}
-			pwd <- if (is.null(occ_download_pwd)) {
-				Sys.getenv("GBIF_PWD")
-			} else {
-				occ_download_pwd
-			}
-			email <- if (is.null(occ_download_email)) {
-				Sys.getenv("GBIF_EMAIL")
-			} else {
-				occ_download_email
-			}
-
-			if (any(c(user, pwd, email) %in% "")) {
-				stop(paste(
-					"GBIF credentials missing...Please provide the parameters",
-					"'occ_download_user','occ_download_pwd' and 'occ_download_email'",
-					"or set as environment variables GBIF_USER, GBIF_PWD",
-					"and GBIF_EMAIL..."
-				))
-			}
-
-			req_id <- rgbif::occ_download(
-				rgbif::pred("taxonKey", sp.key),
-				rgbif::pred("hasCoordinate", has_xy),
-				rgbif::pred("hasGeospatialIssue", spatial_issue),
-				rgbif::pred_within(go.tile),
-				format = "SIMPLE_CSV",
-				curlopts = list(http_version=2),
-				user = user,
-				pwd = pwd,
-				email = email
-			)
-			
-			vcat(">>> Download request ID:", req_id, "\n")
-			
-			rgbif::occ_download_wait(
-				req_id,
-				status_ping = 5,
-				curlopts = list(http_version=2),
-				quiet = FALSE
-			)
-			download <- rgbif::occ_download_get(req_id)
-			try(rgbif::occ_download_import(download), silent = FALSE)
-		
-		} else {
-			vcat_progress(
-			    "\r",
-			    formatC(
-			        paste0(
-			        	"------------- #", x, " (",
-			        	round(x * 100 / length(geo.ref), 2), "%..)"
-			        ),
-			        width = 40,
-			        flag = "-"
-			    ),
-			    sep = ""
-			)
-			try(
-				rgbif::occ_search(
-					taxonKey = sp.key,
-					limit = occ_samp,
-					hasCoordinate = has_xy,
-					hasGeospatialIssue = spatial_issue,
-					geometry = go.tile
-				),
-				silent = TRUE
-			)
-		}
-
-		# If problems, just rerun with while with n attempts, otherwise return NULL
-		if (!should_use_occ_download && class(gbif.search) %in% "try-error") {
-			if (isTRUE(verbose)) message(gbif.search[1])
-			warning(
-				"\nGBIF query overload or rgbif package error [taxonKey=",
-				sp.key,"]...\n",sep=""
-			)
-
-			# While
-			if (class(gbif.search) %in% "try-error") {
-				j <- 0
-				while (class(gbif.search) %in% "try-error" & j < ntries)
-				{
-					vcat("Attempt", j + 1, "...\n")
-					j <- j + 1
-					gbif.search <- try(
-						rgbif::occ_search(
-							taxonKey = sp.key,
-							limit = occ_samp,
-							hasCoordinate = has_xy,
-							hasGeospatialIssue = spatial_issue,
-							geometry = go.tile
-						),
-						silent = TRUE
-					)
-					Sys.sleep(3)
-				}
-
-				if (class(gbif.search) %in% "try-error") {
-					if (error_skip){
-						if (isTRUE(verbose)) {
-							message("Attempts to download failed...Returning no results...")
-						}
-						return(e.output)
-
-					} else {
-						stop(
-							"ERROR (not skipped) for [taxonKey=",sp.key,"]...\n",
-							sep=""
-						)
-					}
-				}
-			}
-		}
-
-		if (should_use_occ_download) gbif.search$data <- gbif.search
-
-		# If no results
-		if (is.null(gbif.search$data)) {
-			return(e.output)
-		
-		} else {
-			# Convert to a data.frame is needed
-			if (class(gbif.search$data)[1] != "data.frame") {
-				gbif.search <- as.data.frame(gbif.search$data)
-			}
-
-			# Reordering data.frame and correcting if missing columns
-			gbif.reorder <- gbif.search[, order(names(gbif.search))]
-			missing.col <- gbif.info[!(gbif.info %in% names(gbif.reorder))]
-			gbif.reorder[, missing.col] <- NA
-			gbif.correct <- gbif.reorder[, order(names(gbif.reorder))]
-
-			# Remove columns we don't want
-			return(gbif.correct[, gbif.info])
-		}
-	})
-
-	# Combine all results in one data.frame
-	gbif.compile <- do.call("rbind",batch.search)
-
-	# Keep specific fields (just for safety)
+	# Exactly the output fields (missing ones as NA), in their order
+	gbif.compile <- as.data.frame(gbif.compile)
+	missing.col <- gbif.info[!(gbif.info %in% names(gbif.compile))]
+	gbif.compile[, missing.col] <- NA
 	gbif.compile <- gbif.compile[, gbif.info]
 
 
@@ -1188,27 +919,30 @@ get_gbif <- function(sp_name = NULL,
 		)
 	}
 
+
+	# Attributes shared by every output below
+	set_attrs <- function(x) {
+		attr(x, "filter_log") <- summary_log
+		attr(x, "no_xy") <- gbif.no_xy
+		attr(x, "method") <- method
+		if (!is.null(dl.info)) {
+			attr(x, "download_key") <- dl.info$key
+			attr(x, "download_doi") <- dl.info$doi
+		}
+		x
+	}
+
 	if (nrow(gbif.correct) == 0) {
-	    if (nrow(gbif.no_xy) > 0) {
-	        if (isTRUE(verbose)) {
-	            message("No spatial records left after filtering...")
-	        }
+		if (nrow(gbif.no_xy) > 0) {
+			if (isTRUE(verbose)) {
+				message("No spatial records left after filtering...")
+			}
+			return(set_attrs(getGBIF(cbind(input_search = sp_name, gbif.no_xy))))
 
-	        proper.output <- getGBIF(
-	            cbind(
-	                input_search = sp_name,
-	                gbif.no_xy
-	            )
-	        )
-
-	        attr(proper.output, "filter_log") <- summary_log
-	        attr(proper.output, "no_xy") <- gbif.no_xy
-	        return(proper.output)
-
-	    } else {
-	        if (isTRUE(verbose)) message("No records left after filtering...")
-	        return(e.output)
-	    }
+		} else {
+			if (isTRUE(verbose)) message("No records left after filtering...")
+			return(empty())
+		}
 	}
 
 	# ---- FINAL SUMMARY PRINT ----
@@ -1223,15 +957,13 @@ get_gbif <- function(sp_name = NULL,
 			max_step_width <- 10
 			max_num_width <- 10
 		}
-		
+
 		box_width <- max_step_width + max_num_width + 20
 		sep_dash  <- strrep("-", box_width)
 
-		vcat("\n...Records (XY) filtering summary:\n")
-
+		vcat("Filtering of the records with coordinates:\n")
 		vcat(sep_dash, "\n")
 		print(summary_log, row.names = FALSE)
-		vcat("\n")
 		vcat(sprintf("%-23s : %d\n", "Initial records", n_initial))
 		vcat(sprintf("%-23s : %d\n", "Total removed", n_initial - nrow(gbif.correct)))
 		vcat(sprintf("%-23s : %d\n", "Final records (XY)", nrow(gbif.correct)))
@@ -1240,14 +972,5 @@ get_gbif <- function(sp_name = NULL,
 	}
 
 	# ---- RETURN AFTER PRINTING ----
-	proper.output <- getGBIF(
-		cbind(
-			input_search = sp_name,
-			gbif.correct
-		)
-	)
-
-	attr(proper.output, "filter_log") <- summary_log
-	attr(proper.output, "no_xy") <- gbif.no_xy
-	return(proper.output)
+	set_attrs(getGBIF(cbind(input_search = sp_name, gbif.correct)))
 }

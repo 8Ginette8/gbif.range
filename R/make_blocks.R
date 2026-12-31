@@ -54,6 +54,10 @@ make_blocks <- function(nfolds = 5,
   # General
   check_numeric(nfolds, "nfolds")
   check_numeric(nblocks, "nblocks")
+  if (nrow(df) > 0 && nblocks < nfolds) {
+    stop("'nblocks' (", nblocks, ") must be at least 'nfolds' (", nfolds, ").",
+      call. = FALSE)
+  }
 
 
   ###########################################
@@ -75,7 +79,8 @@ make_blocks <- function(nfolds = 5,
 
     # check for reasonable number of boxes
     if (nrow(df) < 4*nblocks){
-      stop("Too many boxes required!")
+      stop(nblocks, " blocks need at least ", 4 * nblocks, " points, you have ",
+        nrow(df), ".", call. = FALSE)
     }
 
     if (ncol(df) == 1){
@@ -169,6 +174,7 @@ make_blocks <- function(nfolds = 5,
 
       # Run brute-forcing gridSearch obtimization
       srch <- NMOF::gridSearch(
+        printDetail = FALSE,
         levels = prs,
         fun = optme,
         nms = as.vector(sstab),

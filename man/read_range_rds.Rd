@@ -4,18 +4,34 @@
 \alias{read_range_rds}
 \title{Read a Range File Saved by \code{species_csvs_to_ranges()}}
 \usage{
-read_range_rds(file)
+read_range_rds(file, ecoreg = NULL, elevation = NULL)
 }
 \arguments{
 \item{file}{Path to an \code{.rds} range file created by
 \code{\link{species_csvs_to_ranges}()}.}
+
+\item{ecoreg}{Optional. The ecoregion layer used to build the range (as
+given to \code{species_csvs_to_ranges()}: a spatial object, a built-in
+name such as \code{"eco_terra"}, or a file path). It is not saved in the
+file; when given, it is put back in \code{init.args}, so the result can
+go straight to \code{\link{cv_range}}() or
+\code{\link{robustness_range}}(). The coast-clipped polygons of
+\code{read_ecoreg("eco_hd_marine")} are kept.}
+
+\item{elevation}{Optional \code{SpatRaster}: the DEM given to
+\code{get_range(elevation = )}. A DEM is not saved in the file
+(\code{elevation = TRUE} is); when given, it is put back in
+\code{init.args}. Ignored, with a warning, when the range was not built
+with your own elevation raster.}
 }
 \value{
-An object of class \code{getRange}, with fields \code{init.args} and
-\code{rangeOutput}, as returned by \code{\link{get_range}}(). Note that
-\code{init.args$ecoreg} is \code{NULL}: the ecoregion layer is not
-serialized, so it must be re-supplied before the object can be passed to
-\code{\link{cv_range}}().
+An object of class \code{getRange}, with fields \code{init.args},
+\code{rangeOutput} and \code{diagnostics}, as returned by
+\code{\link{get_range}}(). A layer that was not saved and not given
+(\code{ecoreg}, or a DEM in \code{elevation}) is \code{NULL} in
+\code{init.args}, and a note says to give it with the arguments above
+before calling \code{cv_range()} or \code{robustness_range()}.
+\code{diagnostics} is \code{NULL} for files written before 2.0.0.
 }
 \description{
 Convenience wrapper around \code{readRDS()} for range files saved with
@@ -68,19 +84,18 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  rg <- read_range_rds(range_summary$range_file[1])
-  class(rg)
-  nrow(rg$rangeOutput)
+  # Give the ecoregion layer back (it is not saved in the file), so the
+  # range can go straight to cv_range() or robustness_range()
+  rg <- read_range_rds(range_summary$range_file[1], ecoreg = eco_crop)
+  print(class(rg))
+  print(nrow(rg$rangeOutput))
+  print(rg$diagnostics$ecoregions)
   terra::plot(rg$rangeOutput)
+  cv <- cv_range(rg, seed = 1, verbose = FALSE)
 
   }
 }

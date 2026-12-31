@@ -10,28 +10,19 @@
 #' @param nms Named vector of cluster sizes.
 #' @param grps Current fold assignments built before optimization.
 #' @param tot Total number of observations across all clusters.
-#' @importFrom stats aggregate
 #' @noRd
 optme <- function(x, nms, grps, tot) {
 
   # determine number of observations in each groups from initial step
   grp <- vapply(grps, sum, FUN.VALUE = numeric(1))
 
-  # aggregate remaining observations by suggested cluster grouping
-  x <- as.numeric(as.character(x))
-  agg.vals <- stats::aggregate(nms, by = list(x), FUN = "sum")
-
-  for (i in seq_along(grp)){
-
-    if (i %in% agg.vals$Group.1){
-      
-      grp[i] <- agg.vals$x[which(agg.vals$Group.1 == i)] + grp[i]
-    }
-  }
+  # add the remaining clusters to their suggested groups (a plain loop: this
+  # runs for every candidate of the grid search, and stats::aggregate() was
+  # ~8x slower; cluster sizes are counts, so the sums are exact)
+  x <- as.integer(as.character(x))
+  for (k in seq_along(x)) grp[x[k]] <- grp[x[k]] + nms[k]
 
   # Calculate difference from equal distribution
-  pen <- (grp - tot / length(grp))^2
-
-  return(sum(pen))
+  sum((grp - tot / length(grp))^2)
 
 }

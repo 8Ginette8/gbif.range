@@ -10,6 +10,7 @@ make_ecoreg(
   path = "",
   name = "",
   format = c("SpatVector", "sf", "SpatRaster"),
+  standardize = TRUE,
   verbose = TRUE,
   ...
 )
@@ -30,6 +31,10 @@ Leave empty to return the result directly.}
 \code{"sf"}, or \code{"SpatRaster"}. \code{"SpatRaster"} returns the
 raw cluster raster instead of converting to polygons.}
 
+\item{standardize}{Logical. Should each layer be rescaled to mean 0 and
+standard deviation 1 before clustering? Default is \code{TRUE}, so that every
+layer weighs equally whatever its unit (e.g. degrees, millimetres, pH).}
+
 \item{verbose}{Logical. Should progress messages be printed? Default is
 \code{TRUE}.}
 
@@ -47,7 +52,15 @@ can be used directly in \code{get_range()}.
 This function is useful when the packaged ecoregion layers are too
 coarse for a study area or when a custom environmental regionalization is
 needed. Clusters are created with the CLARA algorithm on the multivariate
-environmental space represented by \code{env}.
+environmental space represented by \code{env}. By default, layers are
+standardized first; without it, layers with large values (e.g. precipitation
+in mm) dominate the clustering.
+
+When \code{env} is projected (not longitude / latitude), the polygons
+(\code{"SpatVector"} and \code{"sf"}) are converted to longitude / latitude
+(WGS84, EPSG:4326) so that \code{get_range()} can use them; the
+\code{"SpatRaster"} output keeps the projection of \code{env}, with one
+layer named \code{"EcoRegion"}.
 }
 \examples{
 # Open data
@@ -80,18 +93,13 @@ obs_paed <- get_gbif(
 # Guard against an unavailable remote source
 if (gbif_have(obs_paed)) {
 
-# Create the range map based on:
-# - custom ecoregion at 5 x 5 km resolution
-# - smaller buffer because of regional extent
+# Create the range map based on the custom ecoregions at 5 x 5 km
+# resolution (distances adapt to the species extent)
 range_paed <- get_range(
 	occ_coord = obs_paed,
 	ecoreg = my_eco,
 	ecoreg_name = "EcoRegion",
-	res = 0.05,
-  degrees_outlier = 0.5,
-  buff_width_point = 0.5,
-  buff_incrmt_pts_line = 0.5,
-  buff_width_polygon = 0.5
+	res = 0.05
 )
 
 # Plot

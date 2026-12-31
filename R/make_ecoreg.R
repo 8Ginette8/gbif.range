@@ -16,13 +16,24 @@
 #' @param format Output format. One of \code{"SpatVector"} (default),
 #' \code{"sf"}, or \code{"SpatRaster"}. \code{"SpatRaster"} returns the
 #' raw cluster raster instead of converting to polygons.
+#' @param standardize Logical. Should each layer be rescaled to mean 0 and
+#' standard deviation 1 before clustering? Default is \code{TRUE}, so that every
+#' layer weighs equally whatever its unit (e.g. degrees, millimetres, pH).
 #' @param verbose Logical. Should progress messages be printed? Default is
 #' \code{TRUE}.
 #' @param ... Additional arguments passed to \code{cluster::clara()}.
 #' @details This function is useful when the packaged ecoregion layers are too
 #' coarse for a study area or when a custom environmental regionalization is
 #' needed. Clusters are created with the CLARA algorithm on the multivariate
-#' environmental space represented by \code{env}.
+#' environmental space represented by \code{env}. By default, layers are
+#' standardized first; without it, layers with large values (e.g. precipitation
+#' in mm) dominate the clustering.
+#'
+#' When \code{env} is projected (not longitude / latitude), the polygons
+#' (\code{"SpatVector"} and \code{"sf"}) are converted to longitude / latitude
+#' (WGS84, EPSG:4326) so that \code{get_range()} can use them; the
+#' \code{"SpatRaster"} output keeps the projection of \code{env}, with one
+#' layer named \code{"EcoRegion"}.
 #' @return If \code{path == ""}, returns the generated raster or polygon object.
 #' Otherwise, writes the output to disk as a GeoTIFF or Shapefile.
 #' @references
@@ -51,13 +62,14 @@
 #' @importFrom terra rast nlyr writeRaster as.polygons vect buffer writeVector
 #' @importFrom sf st_make_valid st_as_sf
 #' @importFrom cluster clara
-#' @importFrom stats complete.cases
+#' @importFrom stats complete.cases sd
 #' @export
 make_ecoreg <- function(env = NULL,
                           nclass = NULL,
                           path = "",
                           name = "",
                           format = c("SpatVector", "sf", "SpatRaster"),
+                          standardize = TRUE,
                           verbose = TRUE,
                           ...) {
   
@@ -70,8 +82,20 @@ make_ecoreg <- function(env = NULL,
     check_numeric(nclass, "nclass")
     check_character_vector(path, "path")
     check_character_vector(name, "name")
+    check_logical(standardize, "standardize")
     check_logical(verbose, "verbose")
     format <- match.arg(format)
+
+    # Output file: a name and an existing folder (checked before clustering)
+    if (path != "") {
+      if (!nzchar(trimws(name))) {
+        stop("'name' must be given when 'path' is used (the output file name, ",
+          "without extension).", call. = FALSE)
+      }
+      if (!dir.exists(path)) {
+        stop("Folder given in 'path' does not exist: ", path, call. = FALSE)
+      }
+    }
 
     # env must be of a specific class
     if (!(class(env) %in% c("SpatRaster", "RasterBrick", "RasterStack"))){
@@ -83,7 +107,7 @@ make_ecoreg <- function(env = NULL,
       )
       
     } else if (is.null(env) || terra::nlyr(env) %in%1 ){
-      stop("'ras' must include more than one raster layer...!")
+      stop("'env' must include more than one raster layer...!")
     }
 
     # Check ras input
@@ -93,7 +117,7 @@ make_ecoreg <- function(env = NULL,
 
     # 'nclass' must be at least equal to '2'
     if (nclass <= 1 || is.null(nclass)){
-      stop("'nclust' must be equal to 2 or more...!")
+      stop("'nclass' must be equal to 2 or more...!")
     }
 
 
@@ -103,11 +127,16 @@ make_ecoreg <- function(env = NULL,
 
 
     # First info message
-    if (isTRUE(verbose)) message("CLARA algorithm processing... ")
+    if (isTRUE(verbose)) message("CLARA algorithm processing...")
   
     # Convert raster in the right CLARA format
     id.toReplace <- stats::complete.cases(env[])
-    toClara <- env[][id.toReplace, ]
+    toClara <- env[][id.toReplace, , drop = FALSE]
+    if (isTRUE(standardize)) {
+      s.d <- apply(toClara, 2, stats::sd)
+      s.d[!is.finite(s.d) | s.d == 0] <- 1
+      toClara <- sweep(sweep(toClara, 2, colMeans(toClara), "-"), 2, s.d, "/")
+    }
 
     # Run CLARA and assign results to right pixels
     blocks <- cluster::clara(toClara, nclass, ...)
@@ -116,6 +145,7 @@ make_ecoreg <- function(env = NULL,
     toNew.ras[][!id.toReplace] <- NA
 
     # Save in raster or polygon format
+    if (format == "SpatRaster") names(toNew.ras) <- "EcoRegion"
     if (format == "SpatRaster" & path == "") {
       return(toNew.ras)
 
@@ -134,13 +164,19 @@ make_ecoreg <- function(env = NULL,
       topoly <- terra::as.polygons(toNew.ras, dissolve = TRUE)
 
       # For now, because get_range not yet compatible with Spatvect
-      if (isTRUE(verbose)) message("Generating polygons... ")
+      if (isTRUE(verbose)) message("Generating polygons...")
       names(topoly) <- "CLARA"
       topoly$EcoRegion <- as.character(seq_len(nrow(data.frame(topoly))))
 
       # Testing if polygons are valid and correct if not
       topoly <- terra::makeValid(topoly)
-      topoly <- terra::buffer(topoly, width = 0) 
+      topoly <- terra::buffer(topoly, width = 0)
+
+      # Projected 'env': polygons back to longitude / latitude (WGS84), as
+      # get_range() expects; nothing done without a CRS or when already lon/lat
+      if (nzchar(terra::crs(env)) && !isTRUE(terra::is.lonlat(env))) {
+        topoly <- terra::makeValid(terra::project(topoly, "EPSG:4326"))
+      }
       
       if (format == "sf") {
         topoly <- sf::st_as_sf(topoly)

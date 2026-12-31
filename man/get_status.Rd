@@ -129,20 +129,21 @@ valid_keys    <- tax_ch$gbif_key[tax_ch$gbif_status \%in\% c("ACCEPTED", "CHILDR
 returned_keys <- unique(occ$acceptedTaxonKey)
 
 # Keys in get_status() - backbone taxa (ACCEPTED + CHILDREN)
-valid_keys
+print(valid_keys)
 
 # Keys returned by get_gbif()
-returned_keys
+print(returned_keys)
 
 # Are all occurrence keys known backbone keys?
 # FALSE indicates non-backbone entries (e.g. BOLD sequences) are present
-all(returned_keys \%in\% valid_keys)
+print(all(returned_keys \%in\% valid_keys))
 
-# Inspect non-backbone records - typically MATERIAL_SAMPLE, excluded by default
+# Inspect non-backbone records - typically MATERIAL_SAMPLE (e.g. BOLD
+# sequences), which get_gbif() keeps by default
 extra_keys <- returned_keys[!returned_keys \%in\% valid_keys]
-extra_keys
-occ[occ$acceptedTaxonKey \%in\% extra_keys,
-    c("acceptedTaxonKey", "scientificName", "basisOfRecord")]
+print(extra_keys)
+print(occ[occ$acceptedTaxonKey \%in\% extra_keys,
+    c("acceptedTaxonKey", "scientificName", "basisOfRecord")])
 
 # Note: not all valid_keys need to appear in returned_keys - some subspecies
 # may have no records in GBIF at all (e.g. extinct taxa) or may have been
@@ -150,7 +151,7 @@ occ[occ$acceptedTaxonKey \%in\% extra_keys,
 
 # --- 6. Input name flagged correctly regardless of how GBIF resolves it ---
 # sp_nameMatch = "INPUT" marks the row closest to the submitted name
-tax_ch[tax_ch$sp_nameMatch == "INPUT", ]
+print(tax_ch[tax_ch$sp_nameMatch == "INPUT", ])
 
 }
 }

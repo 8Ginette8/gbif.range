@@ -53,7 +53,7 @@ For large multi-species downloads, the package therefore separates file handling
 
 This design keeps peak memory use low and makes intermediate files easy to inspect, clean, archive, or parallelize outside R if needed.
 
-It also keeps the biological interpretation clean. Each file still corresponds to one focal GBIF taxon key, and each range is then inferred with the same `get_range()` machinery described in Part 1: `vignette("gbif-retrieval-and-taxonomy", package = "gbif.range")`.
+It also keeps the biological interpretation clean. Each file still corresponds to one focal GBIF taxon key, and each range is then inferred with the same `get_range()` machinery described in Part 2: `vignette("ecoregion-constrained-range-inference", package = "gbif.range")`.
 
 ## Example data
 
@@ -144,11 +144,6 @@ range_summary <- species_csvs_to_ranges(
   range_save_as = "rds",
   sep_in = "\t",
   overwrite = TRUE,
-  degrees_outlier = 30,
-  clust_pts_outlier = 2,
-  buff_width_point = 1,
-  buff_incrmt_pts_line = 0.1,
-  buff_width_polygon = 1,
   format = "SpatVector",
   verbose = FALSE
 )
@@ -210,9 +205,14 @@ range_summary <- species_csvs_to_ranges(
   occ_outdir = "species_occurrences_min",
   occ_save_as = "tsv",
   range_save_as = "rds",
-  overwrite = TRUE
+  overwrite = TRUE,
+  strategy = "strict"     # get_range() arguments are passed on
 )
 ```
+
+Arguments of `get_range()` (`strategy`, `elevation`, `format`, ...) are passed
+on to every species. A species that fails is skipped, with `range_file = NA`
+and the reason in the `status` column of the summary.
 
 This is the clearest batch version of the main terrestrial workflow: one GBIF export in, one species file per taxon, one saved range per taxon.
 
@@ -230,10 +230,12 @@ That inspection step is simple, but it is often the moment where issues such as 
 ## Step 3: read and inspect the saved ranges
 
 If the range outputs are saved as `.rds`, `read_range_rds()` restores them as a
-`getRange` object with the same `init.args` and `rangeOutput` fields returned by
+`getRange` object with the same `init.args`, `rangeOutput` and `diagnostics` fields returned by
 `get_range()`, so they can be passed straight on to the other package functions.
-Note that `init.args$ecoreg` is not serialized and must be re-supplied before a
-restored range can be used with `cv_range()`.
+Note that the ecoregion layer (and an elevation raster of your own) is not
+saved in the file: give it when reading, with
+`read_range_rds(file, ecoreg = eco, elevation = dem)`, and `cv_range()` and
+`robustness_range()` then work as usual.
 
 ```{r read-ranges, eval = has_data_table}
 # Read the first saved range to inspect its structure.
@@ -299,7 +301,7 @@ Second, when a large multi-species table needs to be checked, cleaned, or archiv
 
 Third, when the same species-specific occurrence files need to be processed repeatedly with different `get_range()` settings, ecoregions, or evaluation schemes.
 
-The third point matters scientifically, not just computationally. It makes parameter sensitivity analyses much cleaner, because you can rerun the same archived species files under alternative ecoregion layers or buffering choices without changing the underlying occurrence input.
+The third point matters scientifically, not just computationally. It makes parameter sensitivity analyses much cleaner, because you can rerun the same archived species files under other ecoregion layers or strategies without changing the underlying occurrence input.
 
 ## Take-home message
 

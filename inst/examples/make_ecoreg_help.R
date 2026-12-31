@@ -28,18 +28,13 @@ obs_paed <- get_gbif(
 # Guard against an unavailable remote source
 if (gbif_have(obs_paed)) {
 
-# Create the range map based on:
-# - custom ecoregion at 5 x 5 km resolution
-# - smaller buffer because of regional extent
+# Create the range map based on the custom ecoregions at 5 x 5 km
+# resolution (distances adapt to the species extent)
 range_paed <- get_range(
 	occ_coord = obs_paed,
 	ecoreg = my_eco,
 	ecoreg_name = "EcoRegion",
-	res = 0.05,
-  degrees_outlier = 0.5,
-  buff_width_point = 0.5,
-  buff_incrmt_pts_line = 0.5,
-  buff_width_polygon = 0.5
+	res = 0.05
 )
 
 # Plot

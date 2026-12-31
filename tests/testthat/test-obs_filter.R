@@ -45,3 +45,42 @@ test_that("obs_filter threshold removes sparsely occupied cells", {
   expect_equal(nrow(filtered_threshold), 1)
   expect_equal(filtered_threshold$Species, "Crocuta crocuta")
 })
+
+test_that("obs_filter threshold counts records from 'n' for grid outputs", {
+  # get_gbif(method = "grid") gives one row per ~10 km cell with the record
+  # count in 'n': two rows in one coarse cell (1 + 1 records) and one row
+  # holding 5 records in another
+  occ <- getGBIF(data.frame(
+    input_search = "Fakus testus",
+    decimalLongitude = c(10.1, 10.2, 30.1),
+    decimalLatitude = c(-5.1, -5.2, 5.1),
+    n = c(1, 1, 5)
+  ))
+  grid <- terra::rast(xmin = 0, xmax = 40, ymin = -10, ymax = 10,
+    resolution = 10, crs = "EPSG:4326")
+
+  expect_equal(nrow(obs_filter(occ, grid, threshold = 2)), 2)
+  kept <- obs_filter(occ, grid, threshold = 3)
+  expect_equal(nrow(kept), 1)
+  expect_equal(kept$x, 35)
+})
+
+test_that("obs_filter drops records outside 'grid' instead of giving NaN rows (#29)", {
+  df <- data.frame(
+    input_search = c(rep("Fakus testus", 4), rep("Fakus outsidus", 2)),
+    decimalLongitude = c(10.1, 10.2, 30.1, 80, 90, 95),
+    decimalLatitude = c(-5.1, -5.2, 5.1, 50, 60, 65)
+  )
+  occ <- getGBIF(df)
+  # The grid covers only part of the records (lon 0-40, lat -10 to 10)
+  grid <- terra::rast(xmin = 0, xmax = 40, ymin = -10, ymax = 10,
+    resolution = 10, crs = "EPSG:4326")
+  expect_message(out <- obs_filter(occ, grid), "3 record\\(s\\) outside 'grid'")
+  expect_false(anyNA(out$x) || anyNA(out$y))
+  expect_equal(nrow(out), 2)
+  expect_equal(unique(out$Species), "Fakus testus")
+  expect_message(out2 <- obs_filter(occ, grid, threshold = 2), "outside 'grid'")
+  expect_equal(nrow(out2), 1)
+  # No message when every record is inside the grid
+  expect_no_message(obs_filter(getGBIF(df[1:3, ]), grid))
+})

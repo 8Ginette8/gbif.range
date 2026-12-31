@@ -9,8 +9,10 @@
 #' @param geo Spatial extent or geometry. Used to define the study area.
 #' Accepted classes are \code{Extent}, \code{SpatExtent},
 #' \code{SpatialPolygon}, \code{SpatialPolygonDataFrame}, \code{SpatVector},
-#' and \code{sf}. If \code{NULL}, the whole globe is used.
-#' @param ntiles Numeric. Approximate number of tiles to create.
+#' and \code{sf}. If \code{NULL}, the whole globe is used. Objects in another
+#' projection are converted to longitude / latitude first.
+#' @param ntiles Numeric. Approximate number of tiles to create: rounded down
+#' to a square number (\code{floor(sqrt(ntiles))^2}, e.g. 20 gives 16).
 #' @param sext Logical. Should the corresponding \code{SpatExtent} objects also
 #' be returned?
 #' @details The input extent is converted into a regular grid of smaller query
@@ -24,8 +26,9 @@
 #' Karger, D. N., ... & Zimmermann, N. E. (2021). Influence of climate,
 #' soil, and land cover on plant species distribution in the European Alps.
 #' Ecological Monographs, 91(2), e01433. \doi{10.1002/ecm.1433}
-#' @seealso \code{\link{get_gbif}}() which uses this tiling internally for
-#' large extents.
+#' @seealso \code{\link{get_gbif}}(), whose \code{"search"} method uses this
+#' tiling only as a fallback, above 10,000 records when the GBIF density map
+#' cannot be used (see "Methods" in \code{?get_gbif}).
 #' @example inst/examples/make_tiles_help.R
 #' @importFrom terra ext
 #' @export
@@ -36,9 +39,9 @@ make_tiles <- function(geo, ntiles, sext = TRUE) {
     ###########################################
 
     # For study area
+	# (projected objects are converted to longitude / latitude, as in get_gbif())
 	if (!is.null(geo)) {
-		if (inherits(geo, "sf")) geo <- terra::vect(geo)
-		if (!inherits(geo, "SpatExtent")) geo <- terra::ext(geo)
+		geo <- .gbif_geo(geo)$ext
 	} else {
 		geo <- terra::ext(-180, 180, -90, 90)
 	}
@@ -46,6 +49,7 @@ make_tiles <- function(geo, ntiles, sext = TRUE) {
     # General
     check_numeric(ntiles, "ntiles")
     check_logical(sext, "sext")
+    if (ntiles < 1) stop("'ntiles' must be 1 or more.", call. = FALSE)
 
 
     ###########################################

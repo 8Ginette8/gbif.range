@@ -9,9 +9,10 @@
 #' GBIF records with \code{get_gbif_count()} and \code{get_gbif()},
 #' (2) retrieve taxonomic information with \code{get_status()},
 #' (3) load packaged ecoregions with \code{read_ecoreg()} or create custom ones
-#' with \code{make_ecoreg()}, (4) build range maps with \code{get_range()},
-#' and (5) evaluate those maps with \code{evaluate_range()} or
-#' \code{cv_range()}.
+#' with \code{make_ecoreg()} (from layers of \code{read_env()}), (4) build
+#' range maps with \code{get_range()}, optionally clipped to the records'
+#' elevation band, and (5) check those maps with \code{cv_range()} (jackknife
+#' with few records), \code{robustness_range()} or \code{evaluate_range()}.
 #'
 #' Additional helpers include \code{get_doi()} for creating GBIF-derived
 #' dataset DOIs, \code{obs_filter()} for grid-based thinning,

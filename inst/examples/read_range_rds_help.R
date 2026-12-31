@@ -44,19 +44,18 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     range_save_as = "rds",
     sep_in = "\t",
     overwrite = TRUE,
-    degrees_outlier = 30,
-    clust_pts_outlier = 2,
-    buff_width_point = 1,
-    buff_incrmt_pts_line = 0.1,
-    buff_width_polygon = 1,
     format = "SpatVector",
     verbose = FALSE
   )
 
-  rg <- read_range_rds(range_summary$range_file[1])
-  class(rg)
-  nrow(rg$rangeOutput)
+  # Give the ecoregion layer back (it is not saved in the file), so the
+  # range can go straight to cv_range() or robustness_range()
+  rg <- read_range_rds(range_summary$range_file[1], ecoreg = eco_crop)
+  print(class(rg))
+  print(nrow(rg$rangeOutput))
+  print(rg$diagnostics$ecoregions)
   terra::plot(rg$rangeOutput)
+  cv <- cv_range(rg, seed = 1, verbose = FALSE)
 
   }
 }

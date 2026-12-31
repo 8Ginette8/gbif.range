@@ -11,6 +11,10 @@ obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 # Guard against an unavailable remote source
 if (gbif_have(eco_terra, obs_am)) {
 
+# Undated records are kept by get_gbif() by default; for the panda they are
+# doubtful (old or misplaced), so leave them out here
+obs_am <- obs_am[!is.na(obs_am$year), ]
+
 # Build a range map from occurrence points
 range_panda <- get_range(
     occ_coord = obs_am,

@@ -96,6 +96,10 @@ get_status <- function(sp_name = NULL,
 
   # General
   check_character_vector(sp_name, "sp_name")
+  if (length(sp_name) > 1) {
+    stop("Give one species name at a time in 'sp_name' (", length(sp_name),
+      " given); loop over the names for several species.", call. = FALSE)
+  }
   check_logical(search, "search")
   check_numeric(conf_match, "conf_match")
   check_logical(verbose, "verbose")
@@ -123,149 +127,21 @@ get_status <- function(sp_name = NULL,
                        IUCN_status = NA,
                        sp_nameMatch = NA)
 
-  # Search
-  if (!search){
-    # Search input name via fuzzy match and direct search
-    bone.search <- rgbif::name_backbone(sp_name,
-                                     rank = rank,
-                                     phylum = phylum,
-                                     class = class,
-                                     order = order,
-                                     family = family,
-                                     verbose = FALSE,
-                                     strict = FALSE,
-                                     checklistKey = GBIF_BACKBONE_KEY)
-  } else {
-    # Search input name via strict match and refined search
-    bone.search <- rgbif::name_backbone(sp_name,
-                                       verbose = TRUE,
-                                       strict = TRUE,
-                                       checklistKey = GBIF_BACKBONE_KEY)
-
-    q.crit <- !vapply(
-      list(rank, phylum, class, order, family),
-      is.null,
-      FUN.VALUE = logical(1)
-    )
-
-    # Filter by the supplied criteria if results are available
-    if (!bone.search$matchType[1] %in% "NONE"){ 
-
-      if (any(q.crit)){
-        id.crit <- c("rank", "phylum", "class", "order", "family")[q.crit]
-        p.crit <- unlist(list(rank, phylum, class, order, family)[q.crit])
-        n.test <- id.crit %in% names(bone.search)
-
-        if (any(n.test)){
-          # selecting which
-          id.crit2 <- id.crit[n.test]
-          p.crit2 <- p.crit[n.test]
-
-          # Apply the requested criteria
-          for (i in seq_along(id.crit2)){
-            bone.search <-
-              bone.search[c(bone.search[, id.crit2[i]])[[1]] %in% p.crit2[i], ]
-
-            if (nrow(bone.search) == 0){
-              bone.search <- data.frame(matchType = "NONE")
-            }
-          }
-        }
-
-        if (!base::all(n.test)){
-          pp <- paste(id.crit[!n.test],collapse = ", ")
-          warning(
-            paste0(
-              "'",pp,"' level(s) not available for this taxa in GBIF",
-              " could not be employed..."
-            )
-          )
-        }
-      }
-    }
-    
-    # Continue with or without the supplied criteria
-    if (nrow(bone.search) > 1){
-
-      if (base::all(!bone.search$rank %in% c("SPECIES", "SUBSPECIES", "VARIETY"))){
-        if (isTRUE(verbose)) message("Not match found... ")
-        return(e.output)
-
-      } else {
-        # Keep only species, subspecies, and variety matches with ACCEPTED or SYNONYM status
-        s.keep <- bone.search[bone.search$rank
-                      %in% c("SPECIES", "SUBSPECIES", "VARIETY"),]
-        # If multiple matches, keep only those with ACCEPTED or SYNONYM status
-        s.keep <- s.keep[s.keep$status %in% c("ACCEPTED", "SYNONYM"),]
-        if (nrow(s.keep) == 0){
-          if (isTRUE(verbose)) message("Not match found... ")
-          return(e.output)
-
-        } else if (nrow(s.keep) > 1){
-
-          # If only subspecies and variety are found,
-          # we need to (default) prioritize
-          if (base::all(s.keep$rank %in% c("VARIETY", "SUBSPECIES"))){
-            # print note that only subspecies and variety matches are found
-             warning(
-              "Only subspecies and variety matches found. ",
-              "Consider using rank = 'SUBSPECIES' or rank = 'VARIETY' to prioritize one of them.")
-
-            if ("var." %in% strsplit(sp_name," ")[[1]]){
-              bone.search <- s.keep[s.keep$rank %in% "VARIETY",]
-
-              if (nrow(bone.search) == 0){
-                bone.search <- s.keep[s.keep$rank %in% "SUBSPECIES",]
-              }
-
-            } else {
-              bone.search <- s.keep[s.keep$rank %in% "SUBSPECIES",]
-            }
-
-          } else {
-            bone.search <- s.keep[s.keep$rank %in% "SPECIES",]
-          }
-
-          focp <- c("familyKey", "orderKey", "classKey", "phylumKey")
-          coltax <- focp %in% colnames(bone.search)
-          key.test <- bone.search[, focp[coltax]]
-
-          if (any(bone.search$status %in% "ACCEPTED")
-                & length(unique(key.test[, 1][[1]])) == 1) {
-            bone.search <- bone.search[bone.search$status %in% "ACCEPTED", ]
-          }
-
-        } else {
-          bone.search <- s.keep
-        }
-
-        # If not the same species overall return NULL
-        s.usp <- length(unique(bone.search$speciesKey)) == 1
-
-        if (!s.usp){
-          if (isTRUE(verbose)) {
-            message(
-              "No synonyms distinction could be made. Consider using phylum/class/order/family... "
-            )
-          }
-          return(e.output)
-
-        } else {
-          bone.search <- bone.search[1, ]
-        } 
-      }
-    }
+  # Name matching shared with get_gbif() (same choice of name). A failed
+  # request (e.g. no connection) gives a message and the empty output.
+  name_failed <- function(e) {
+    message("GBIF name request failed for '", sp_name, "' (",
+      conditionMessage(e), "). Check the connection and try again later.")
+    e.output
   }
+  bone.search <- tryCatch(.gbif_match_backbone(sp_name, search = search,
+    rank = rank, phylum = phylum, class = class, order = order,
+    family = family, conf_match = conf_match, verbose = verbose,
+    warn_infra = TRUE), gbif_name_error = function(e) e)
+  if (inherits(bone.search, "gbif_name_error")) return(name_failed(bone.search))
+  if (is.null(bone.search)) return(e.output)
 
-  if (bone.search$matchType %in% "NONE") {
-    if (isTRUE(verbose)) message("No species name found... ")
-    return(e.output)
-  }
-
-  if (bone.search$confidence[1] < conf_match) {
-    if (isTRUE(verbose)) message("Confidence match not high enough... ")
-    return(e.output)
-  }  
+  tryCatch({
 
    # Keep original scientific name
   sc.name <- suppressWarnings(bone.search$scientificName)
@@ -279,8 +155,8 @@ get_status <- function(sp_name = NULL,
   }
 
   # Extract accepted name and save it with its key in the prepared output
-  syn.syn <- rgbif::name_usage(accep.key, data = "synonyms")$data
-  main.dat <-  rgbif::name_usage(accep.key, data = "all")$data
+  syn.syn <- .gbif_name_usage(accep.key, data = "synonyms")$data
+  main.dat <- .gbif_name_usage(accep.key, data = "all")$data
 
   # data = "all" hits /species/{key}, which already carries the key,
   # scientificName and canonicalName of the accepted usage. A separate
@@ -291,7 +167,7 @@ get_status <- function(sp_name = NULL,
   # Fetch children (subspecies/varieties) only when explicitly requested
   chil.chil <- NULL
   if (children) {
-    ch <- rgbif::name_usage(accep.key, data = "children")$data
+    ch <- .gbif_name_usage(accep.key, data = "children")$data
     if (!is.null(ch) && nrow(ch) > 0 && "rank" %in% names(ch)) {
       ch <- as.data.frame(ch[ch$rank %in% c("SUBSPECIES", "VARIETY"), , drop = FALSE])
       if (nrow(ch) > 0) {
@@ -307,11 +183,11 @@ get_status <- function(sp_name = NULL,
   # IUCN status — fetched for accepted key only
   # GBIF does not store subspecies-level IUCN status
   get_iucn <- function(key) {
-    out <- try(
-      rgbif::name_usage(key, data = "iucnRedListCategory")$data,
-      silent = TRUE
-    )
-    if (inherits(out, "try-error") || is.null(out)) "NOT_FOUND" else out$category
+    out <- try(.gbif_name_usage(key, data = "iucnRedListCategory")$data,
+      silent = TRUE)
+    if (inherits(out, "try-error") || is.null(out) ||
+      !"category" %in% names(out) || !length(out[["category"]]) ||
+      all(is.na(out[["category"]]))) "NOT_FOUND" else out[["category"]][1]
   }
 
   iucn <- get_iucn(accep.key)
@@ -360,9 +236,9 @@ get_status <- function(sp_name = NULL,
     all.version <-
     lapply(all.key, function(x){
       
-      out <- suppressWarnings(rgbif::name_usage(x, data = "related")$data)
+      out <- .gbif_name_usage(x, data = "related")$data
 
-      if (is.null(out)|nrow(out) == 0){
+      if (is.null(out) || nrow(out) == 0){
         return(NULL)
       
       } else {
@@ -391,6 +267,10 @@ get_status <- function(sp_name = NULL,
     r.n <- suppressWarnings(
       unique(do.call("rbind", all.version))
     )
+    if (is.null(r.n)) {
+      r.n <- data.frame(key = character(0), canonicalName = character(0),
+        scientificName = character(0))
+    }
 
     # Conditions for synonymy
     syn.n <- try(
@@ -476,27 +356,20 @@ get_status <- function(sp_name = NULL,
   e.output <- e.output[!duplicated(e.output$scientificName), ]
   e.output[e.output$scientificName %in% sc.name, "sp_nameMatch"][1] <- "INPUT"
 
-  # In case missing match
+  # In case missing match: compare normalized copies (the returned names
+  # are not changed); only a stand-alone 'x' or '\u00D7' is a hybrid sign
   if (!"INPUT"%in%e.output$sp_nameMatch) {
-    
-    # Normalize hybrid symbol spacing
-    # (replace plain x or × with no spaces around)
-    e.output$scientificName <-
-            gsub("\\s*[x\u00D7]\\s*", "\u00D7", e.output$scientificName)
-    sc.name <-
-            gsub("\\s*[x\u00D7]\\s*", "\u00D7", sc.name)
-
-    # Normalize spaces and trim
-    e.output$scientificName <-
-            gsub("\\s+", " ", trimws(e.output$scientificName))
-    sc.name <-
-            gsub("\\s+", " ", trimws(sc.name))
+    norm <- function(x) {
+      x <- gsub("(^|\\s)[x\u00D7](\\s|$)", " \u00D7 ", x)
+      x <- gsub("\\s*\u00D7\\s*", "\u00D7", x)
+      gsub("\\s+", " ", trimws(x))
+    }
 
     # Use agrep for approximate matching
-    # with max.distance of 0.1 (1% difference)
+    # with max.distance of 0.01 (1% difference)
     matches <- agrep(
-      sc.name,
-      e.output$scientificName,
+      norm(sc.name),
+      norm(e.output$scientificName),
       max.distance = 0.01,
       ignore.case = TRUE
     )
@@ -507,4 +380,6 @@ get_status <- function(sp_name = NULL,
     }
   }
   return(e.output)
+
+  }, gbif_name_error = name_failed)
 }

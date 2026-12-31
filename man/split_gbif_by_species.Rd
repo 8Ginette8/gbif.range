@@ -71,7 +71,7 @@ if (requireNamespace("data.table", quietly = TRUE)) {
     verbose = FALSE
   )
 
-  split_summary[, c("species_name", "n_records", "species_file")]
+  print(split_summary[, c("species_name", "n_records", "species_file")])
 }
 }
 \seealso{

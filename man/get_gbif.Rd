@@ -22,7 +22,7 @@ get_gbif(
   basis = c("OBSERVATION", "HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OCCURRENCE",
     "MATERIAL_CITATION", "MATERIAL_SAMPLE", "LITERATURE"),
   establishment = c("native", "casual", "released", "reproducing", "established",
-    "colonising", "invasive", "widespreadInvasive"),
+    "colonising", "invasive", "widespreadInvasive", "spreading", "naturalized"),
   add_infos = NULL,
   time_period = c(1000, 3000),
   identic_xy = FALSE,
@@ -30,12 +30,13 @@ get_gbif(
   centroids = FALSE,
   ntries = 10,
   error_skip = TRUE,
-  occ_samp = 10000,
-  should_use_occ_download = FALSE,
+  occ_samp = NULL,
+  should_use_occ_download = NULL,
   occ_download_user = NULL,
   occ_download_pwd = NULL,
   occ_download_email = NULL,
   verbose = TRUE,
+  method = c("auto", "search", "download", "grid"),
   ...
 )
 }
@@ -67,9 +68,13 @@ GBIF matches. Particularly useful for hemihomonyms.}
 GBIF backbone match. Default is \code{80}.}
 
 \item{geo}{Spatial object. Used to restrict the query extent. Accepted classes
-are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygon},
-\code{SpatialPolygonDataFrame}, \code{SpatVector}, and \code{sf}. The
-default \code{NULL} queries the whole globe.}
+are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygons},
+\code{SpatialPolygonsDataFrame}, \code{SpatVector}, and \code{sf}. The
+default \code{NULL} queries the whole globe. Only the bounding box of
+\code{geo} is used, for every method (as in earlier versions): records are
+counted and retrieved within the box, and records outside a polygon are not
+removed. To keep only records inside a polygon, clip the output yourself,
+e.g. with \code{terra::is.related()}.}
 
 \item{has_xy}{Logical. If \code{TRUE} (default), keep only records with
 coordinates. If \code{FALSE}, keep only records without coordinates. If
@@ -123,36 +128,44 @@ kept? Default is \code{FALSE}. If \code{FALSE},
 \item{ntries}{Numeric. Number of download attempts before giving up after
 GBIF or \code{rgbif} errors. Default is \code{10}.}
 
-\item{error_skip}{Logical. If \code{TRUE}, return an empty result when all
-download attempts fail.}
+\item{error_skip}{Logical. If \code{TRUE}, return an empty result with a
+warning (shown whatever \code{verbose}) when a GBIF request still fails
+after \code{ntries} attempts. If \code{FALSE}, stop with the same message.}
 
-\item{occ_samp}{Numeric. Maximum number of GBIF occurrences sampled per
-geographic tile. Default is \code{10000}.}
+\item{occ_samp}{Removed in 2.0.0 (it kept the first records of each tile,
+not a random sample). Giving it stops with a message; use
+\code{method = "grid"} for species with many records.}
 
-\item{should_use_occ_download}{Logical. If \code{TRUE}, use
-\code{rgbif::occ_download()} instead of \code{rgbif::occ_search()}.
-This requires GBIF credentials. Default is \code{FALSE}.}
+\item{should_use_occ_download}{Removed in 2.0.0. Giving it stops with a
+message; use \code{method = "download"} instead of \code{TRUE}.}
 
-\item{occ_download_user}{Character. GBIF username. Required if
-\code{should_use_occ_download = TRUE}.}
+\item{occ_download_user}{Character. GBIF username, needed when the method
+is \code{"download"}. If \code{NULL}, the environment variable
+\code{GBIF_USER} is used.}
 
-\item{occ_download_pwd}{Character. GBIF password. Required if
-\code{should_use_occ_download = TRUE}.}
+\item{occ_download_pwd}{Character. GBIF password (or \code{GBIF_PWD}).}
 
-\item{occ_download_email}{Character. GBIF email address. Required if
-\code{should_use_occ_download = TRUE}.}
+\item{occ_download_email}{Character. GBIF email address (or
+\code{GBIF_EMAIL}).}
 
 \item{verbose}{Logical. Should progress messages be printed? Default is
-\code{TRUE}.}
+\code{TRUE}. In an interactive session, a line \code{running \\ 45\%} shows the share of
+records received (search) or of map tiles received (grid); it is erased
+when done and never shown in scripts or reports.}
+
+\item{method}{Character. Retrieval method: \code{"auto"} (default),
+\code{"search"}, \code{"download"} or \code{"grid"}. See \strong{Methods}.}
 
 \item{...}{Additional arguments passed to \code{CoordinateCleaner::cd_round()}.}
 }
 \value{
 A \code{getGBIF} object (a data.frame subclass) containing the
-requested occurrence data. The object may also carry the attributes
-\code{filter_log}, which records how many rows were removed at each
-filtering step, and \code{no_xy}, which stores records without coordinates
-when they are requested.
+requested occurrence data (for \code{"grid"}: \code{input_search},
+\code{decimalLongitude}, \code{decimalLatitude} and \code{n}). Attributes:
+\code{method} (the method used), \code{filter_log} (rows removed at each
+filtering step), \code{no_xy} (records without coordinates),
+\code{datasets} (grid: contributing datasets and their record counts),
+\code{download_key} and \code{download_doi} (download).
 
 Taxonomic harmonization is reflected in the output columns rather than by
 replacing all names with a single accepted label. In particular,
@@ -165,10 +178,15 @@ query.
 Downloads occurrence records from GBIF for a focal taxon, resolving the
 input name against the GBIF backbone taxonomy and querying by accepted
 taxon key — thereby capturing records linked to synonyms and infra-specific
-taxa (subspecies, varieties) in the same way as the GBIF website. Large
-requests are automatically split into spatial tiles, and a series of
-post-download filters can be applied to clean records for spatial analyses
-and range mapping.
+taxa (subspecies, varieties) in the same way as the GBIF website. Four
+retrieval methods are available: \code{method = "search"} (occurrence
+search, up to 80,000 records, no GBIF account needed),
+\code{method = "download"} (any number of records; needs a GBIF account and
+returns a citable DOI), \code{method = "grid"} (one point per occupied
+~10 km cell, for very large queries at coarse grain), and
+\code{method = "auto"} (default), which picks one of these from the number
+of records and the study \code{grain}. A series of filters can be applied to
+clean records for spatial analyses and range mapping.
 }
 \details{
 The function follows the same taxonomic matching logic used by the GBIF
@@ -213,13 +231,18 @@ alter the broader range estimations.
 \strong{establishment}: available \code{degreeOfEstablishment} values are
 \code{"native"}, \code{"casual"}, \code{"released"}, \code{"reproducing"},
 \code{"established"}, \code{"colonising"}, \code{"invasive"},
-\code{"widespreadInvasive"}, \code{"managed"}, \code{"captive"},
-\code{"cultivated"}, \code{"unestablished"}, and \code{"failing"}. The
-default keeps native and broadly established records; records with no
+\code{"widespreadInvasive"}, \code{"spreading"}, \code{"naturalized"},
+\code{"managed"}, \code{"captive"}, \code{"cultivated"},
+\code{"unestablished"}, and \code{"failing"}. The default keeps native
+and free-living (casual to naturalized) records; records with no
 \code{degreeOfEstablishment} information are always kept regardless of
 the selected values. See
 (\href{https://dwc.tdwg.org/list/#dwc_degreeOfEstablishment}{here}) for a
-description of each category.
+description of each category. With \code{method = "download"}, this
+filter is applied by GBIF in the download request (same rule:
+selected values or no value), because the download format has no
+\code{degreeOfEstablishment} column; the \code{filter_log} therefore
+shows 0 records removed at the establishment step.
 
 \strong{add_infos}: the default output always includes \code{"taxonKey"},
 \code{"scientificName"}, \code{"acceptedTaxonKey"},
@@ -231,12 +254,59 @@ description of each category.
 \code{"taxonomicStatus"}, \code{"taxonRank"}, and
 \code{"degreeOfEstablishment"}. Any additional field name accepted by the
 GBIF occurrence API can be requested via \code{add_infos}; see the full
-list (\href{https://www.gbif.org/developer/occurrence}{here}).
+list (\href{https://www.gbif.org/developer/occurrence}{here}). With
+\code{method = "download"}, \code{"acceptedScientificName"},
+\code{"acceptedTaxonKey"}, \code{"country"}, \code{"taxonomicStatus"}
+and \code{"degreeOfEstablishment"} are \code{NA}: GBIF's download format
+(SIMPLE_CSV) does not include them. The same holds for any \code{add_infos}
+field that SIMPLE_CSV does not include (e.g. \code{"habitat"}).
 
-If the requested extent contains many records, the query is fragmented into
-spatial tiles so that individual API calls remain manageable. Tiles are
-refined until each contains fewer than 10,000 records, which is faster and
-more robust than relying on a single large request.
+\strong{Methods}:
+\itemize{
+\item \code{"search"}: records from the GBIF occurrence search API. Above
+10,000 records, the query is split into spatial windows of at most 10,000
+records each, built from the species' GBIF density map (one request). The
+map only counts records with coordinates and without geospatial issues, so
+it is used only with the defaults \code{has_xy = TRUE} and
+\code{spatial_issue = FALSE} and when \pkg{protolite} is installed;
+otherwise the windows are found with repeated \code{occ_count()} calls, as in
+earlier versions (slower). With \code{has_xy} not \code{TRUE} the query is
+not split (records without coordinates lie in no window) and is paged whole,
+which is slower for many records. Two pages are requested at a time, and one at a time after GBIF answers "too many
+requests". Search is limited to 80,000 records, to keep it reasonably
+fast: above that, use \code{"grid"} or \code{"download"}. All filters apply.
+\item \code{"download"}: one GBIF download (\code{rgbif::occ_download()}).
+Needs a GBIF account; the download key and DOI are kept as attributes and
+returned by \code{get_doi()}. All filters apply.
+\item \code{"grid"}: one point per occupied ~10 km cell of the GBIF density map
+(zoom 3), with the number of records in column \code{n}. Only the taxon,
+\code{basis}, \code{time_period} and \code{geo} are applied (by GBIF;
+with \code{time_period}, records without a year are left out, unlike
+\code{"search"} and \code{"download"}, which keep them);
+record-level filters (e.g. \code{duplicates}, \code{centroids},
+coordinate uncertainty) cannot apply, and a warning names those changed
+from their default. Contributing datasets are kept in
+\code{attr(x, "datasets")} for \code{get_doi()}. Needs the \pkg{protolite}
+package. At fine grain, a cell may hold records only precise to 10 km or
+more: use \code{"download"} there.
+\item \code{"auto"}: records are counted within the \code{geo} box. With
+\code{grain} \eqn{\ge}{>=} 10 km, \code{"search"} up to 10,000 records and
+\code{"grid"} above; with \code{grain} < 10 km, \code{"search"} up to 80,000
+records and \code{"download"} above (with no GBIF account, the function
+stops with a message, or returns an empty result if
+\code{error_skip = TRUE}). If \pkg{protolite} is not installed,
+\code{"search"} is used instead of \code{"grid"} up to 80,000 records, with
+a message (slower; above 80,000 records the function asks to install it).
+With \code{has_xy} not \code{TRUE}, records without coordinates cannot be
+gridded or split by area: \code{"search"} up to 80,000 records and
+\code{"download"} above, at any grain. The chosen method is printed and
+stored in \code{attr(x, "method")}.
+Why: search is fast for a few thousand records but slow for many. At a
+grain of 10 km or more, ~10 km cells are as fine as the study needs, so
+grid gives the same range in seconds. Below 10 km, cells are too coarse, so
+the records themselves are needed, and download is the fastest way to get
+many of them.
+}
 
 Post-download filtering can remove records outside the study extent,
 duplicated coordinates, absences, unwanted bases of record, records with low

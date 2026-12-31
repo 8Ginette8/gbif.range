@@ -47,9 +47,10 @@ Particularly useful for hemihomonyms.}
 GBIF backbone match. Default is \code{80}.}
 
 \item{geo}{Spatial object. Used to restrict the query extent. Accepted classes
-are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygon},
-\code{SpatialPolygonDataFrame}, \code{SpatVector}, and \code{sf}. The
-default \code{NULL} queries the whole globe.}
+are \code{Extent}, \code{SpatExtent}, \code{SpatialPolygons},
+\code{SpatialPolygonsDataFrame}, \code{SpatVector}, and \code{sf}. The
+default \code{NULL} queries the whole globe. Only the bounding box of
+\code{geo} is used (as in \code{get_gbif()}).}
 
 \item{has_xy}{Logical. If \code{TRUE} (default), count only records with
 coordinates. If \code{FALSE}, count only records without coordinates. If

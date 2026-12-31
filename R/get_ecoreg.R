@@ -1,19 +1,25 @@
 #' Metadata for Downloadable Ecoregion Layers
 #'
 #' A named list describing the ecoregion layers that can be downloaded with
-#' \code{get_ecoreg()}. Each element is itself a list with three character
+#' \code{get_ecoreg()}. Each element is itself a list with character
 #' fields: \code{filename} (the local save name), \code{link} (the download
-#' URL), and \code{description} (a short label).
+#' URL), \code{description} (a short label) and, when the archive holds
+#' several shapefiles, \code{shp} (the one to read) and \code{coast} (the
+#' coast-clipped one used to cut ranges to the sea).
 #'
 #' @format A list with each element containing:
 #' \describe{
 #'   \item{filename}{The name to save the downloaded file as.}
 #'   \item{link}{The URL to download the file.}
 #'   \item{description}{A short description of the file.}
+#'   \item{shp}{Optional. Name of the shapefile to read when the archive
+#'   holds several.}
+#'   \item{coast}{Optional. Name of the coast-clipped shapefile of the same
+#'   archive, attached by \code{read_ecoreg()} and used by
+#'   \code{get_range()} to cut ranges to the sea.}
 #' }
 #' @return A named list of length 4, one element per available ecoregion
-#' dataset, each with \code{filename}, \code{link}, and \code{description}
-#' fields as described in \code{Format}.
+#' dataset, with the fields described in \code{Format}.
 #' @docType data
 #' @seealso \code{\link{get_ecoreg}}() to download the datasets listed here,
 #' and \code{\link{read_ecoreg}}() to load one directly.
@@ -43,7 +49,7 @@ ecoreg_list <- list(
       "https://www.arcgis.com/sharing/rest/content/items/",
       "903c3ae05b264c00a3b5e58a4561b7e6/data"
       ),
-    description = "Marine Ecoregions of the World"
+    description = "Marine Ecoregions of the World (coastal, no open ocean)"
   ),
   list(
     filename = "eco_hd_marine",
@@ -54,9 +60,31 @@ ecoreg_list <- list(
     description = paste(
       "High Definition Marine Ecoregions and Pelagic",
       "Provinces of the World (2007, 2012)"
-      )
+      ),
+    # ranges are built on the polygons not clipped to the coast (shore
+    # records kept) and cut with the coast-clipped ones (no land)
+    shp = "WCMC-036-MEOW-PPOW-2007-2012-NoCoast.shp",
+    coast = "WCMC-036-MEOW-PPOW-2007-2012.shp"
   )
 )
+
+# Path of the shapefile of a downloaded ecoregion layer, or character(0).
+# FIX 2.0.0: shapefiles in sub-folders are found (eco_hd_marine unzips into
+# nested folders and holds two shapefiles; 1.9.2 found none, downloaded the
+# layer again on every call and returned NULL).
+.ecoreg_shp <- function(save_dir, ecoreg_name, which = "shp") {
+  shp <- list.files(file.path(save_dir, ecoreg_name), pattern = "\\.shp$",
+    full.names = TRUE, recursive = TRUE)
+  entry <- Filter(function(x) identical(x$filename, ecoreg_name), ecoreg_list)
+  if (which == "coast") {
+    if (length(entry) != 1 || is.null(entry[[1]]$coast)) return(character(0))
+    return(shp[basename(shp) == entry[[1]]$coast][seq_len(min(1, sum(basename(shp) == entry[[1]]$coast)))])
+  }
+  if (length(shp) > 1 && length(entry) == 1 && !is.null(entry[[1]]$shp)) {
+    shp <- shp[basename(shp) == entry[[1]]$shp]
+  }
+  shp[seq_len(min(1, length(shp)))]
+}
 
 
 #' Get Save Directory
@@ -121,49 +149,32 @@ get_ecoreg <- function(ecoreg_name = "all", save_dir = NULL) {
     # If ecoreg_name does not exist, error
     va1 <- vapply(data_list, function(x) x$filename, character(1))
     if (!ecoreg_name %in% va1) {
-      stop(
-        paste(
-          "Ecoregion", ecoreg_name, "not found. \n Available ecoregions are:",
-          paste(
-            vapply(
-              data_list,
-              function(x) x$filename, character(1)
-            )
-          ),
-        collapse = " ; "
-        )
-      )
+      stop("Ecoregion '", ecoreg_name, "' not found. Available ecoregions are: ",
+        paste(va1, collapse = ", "), call. = FALSE)
     }
     va2 <- vapply(data_list, function(x) x$filename, character(1))
     data_list <- data_list[va2 == ecoreg_name]
-    message(
-      "Preparing to download ecoregion ",
-      ecoreg_name,
-      " \n data file to: ",
-      save_dir
-    )
   } else {
     message(
-      "Preparing to download all listed ecoregions: ",
-      paste(
-        vapply(
-          data_list,
-          function(x) x$filename,
-          character(1)
-        ),
-        collapse = " ; "
-      ),
-      " \n data files to: ",
-      save_dir
+      "Downloading all listed ecoregions to ", save_dir, ": ",
+      paste(vapply(data_list, function(x) x$filename, character(1)),
+        collapse = ", ")
     )
   }
   
+  # Large archives (eco_hd_marine ~180 MB): R's default timeout is 60 s
+  old_timeout <- getOption("timeout")
+  on.exit(options(timeout = old_timeout), add = TRUE)
+  options(timeout = max(1200, old_timeout))
+
   # Download each file
   for (data in data_list) {
     url <- data$link
     destfile <- file.path(save_dir, paste0(data$filename, ".zip"))
 
     # Download the file
+    message("Downloading ", data$filename,
+      if (!is.null(data$description)) paste0(" (", data$description, ")"), "...")
     download_ok <- tryCatch({
       utils::download.file(url, destfile, mode = "wb")
       TRUE
@@ -178,22 +189,34 @@ get_ecoreg <- function(ecoreg_name = "all", save_dir = NULL) {
       next
     }
 
-    message(paste("Downloaded:", data$filename))
-    if (!is.null(data$description)) {
-      message(paste("Description:", data$description))
+    # Unzip to folder named after filename. A damaged or non-zip file: say so,
+    # remove it and what this call unpacked (never files already there), go on
+    exdir <- file.path(save_dir, data$filename)
+    existed <- dir.exists(exdir)
+    before <- if (existed) {
+      list.files(exdir, recursive = TRUE, full.names = TRUE, all.files = TRUE)
+    } else character(0)
+    unzip_ok <- tryCatch({
+      zip::unzip(destfile, exdir = exdir)
+      TRUE
+    }, error = function(e) {
+      message("Failed to unzip: ", data$filename,
+        " (damaged download or not a zip file)\nError: ", conditionMessage(e))
+      FALSE
+    })
+    if (!isTRUE(unzip_ok)) {
+      file.remove(destfile)
+      if (!existed) {
+        unlink(exdir, recursive = TRUE)
+      } else {
+        unlink(setdiff(list.files(exdir, recursive = TRUE, full.names = TRUE,
+          all.files = TRUE), before))
+      }
+      next
     }
-
-    # Unzip to folder named after filename
-    zip::unzip(destfile, exdir = file.path(save_dir, data$filename))
     # Remove the zip file
     file.remove(destfile)
-    message(
-      paste(
-        "Unzipped:", data$filename, "\n saved to:",
-        file.path(save_dir, data$filename), "\n removed: ",
-        paste0(data$filename, ".zip")
-      )
-    )
+    message(data$filename, " saved in ", file.path(save_dir, data$filename))
   }
 }
 
@@ -221,27 +244,15 @@ get_ecoreg <- function(ecoreg_name = "all", save_dir = NULL) {
 check_and_get_ecoreg <- function(ecoreg_name = "eco_terra", save_dir = NULL) {
   save_dir <- get_save_dir(save_dir)
   
-  # Determine the directory to check
-  check_dir <- file.path(save_dir, ecoreg_name)
-  
   # Check if directory exists and contains at least one .shp file
-  if (
-    !(dir.exists(check_dir) &&
-      length(list.files(check_dir, pattern = "\\.shp$", full.names = TRUE)) > 0)
-  ) {
-    message(
-      ecoreg_name,
-      " directory does not exist or contains no .shp files. 
-            \n [", file.path(check_dir, ecoreg_name),
-      "] will be created and data will be downloaded.
-            \n Downloading data...")
+  if (length(.ecoreg_shp(save_dir, ecoreg_name)) == 0) {
+    message(ecoreg_name, " not found in ", save_dir, ": downloading it")
     get_ecoreg(ecoreg_name, save_dir)
 
     # get_ecoreg() reports download and unzip failures but does not raise them,
     # so confirm the layer is really present. Without this the failure surfaces
     # later as an unrelated error from terra::vect() on an empty path.
-    if (!(dir.exists(check_dir) &&
-          length(list.files(check_dir, pattern = "\\.shp$")) > 0)) {
+    if (length(.ecoreg_shp(save_dir, ecoreg_name)) == 0) {
       message(
         "Could not obtain '", ecoreg_name, "'. The download or extraction ",
         "failed, or the remote source is currently unavailable. Try again ",
@@ -269,16 +280,42 @@ check_and_get_ecoreg <- function(ecoreg_name = "eco_terra", save_dir = NULL) {
 #' @details Four datasets are currently available:
 #'
 #' (1) \code{eco_terra} for terrestrial species, based on The Nature
-#' Conservancy version adapted from Olson et al. (2001).
+#' Conservancy version adapted from Olson et al. (2001). Levels
+#' (\code{ecoreg_name} in \code{get_range()}): \code{"ECO_NAME"},
+#' \code{"WWF_MHTNAM"}, \code{"WWF_REALM2"}.
 #' 
-#' (2) \code{eco_marine} for marine species, based on Spalding et al. (2007,
-#' 2012).
+#' (2) \code{eco_marine} for coastal marine species (no open ocean), based on
+#' Spalding et al. (2007, 2012). Levels: \code{"ECOREGION"}, \code{"PROVINCE"}, \code{"REALM"}.
 #' 
-#' (3) \code{eco_hd_marine}, a higher-resolution marine version.
+#' (3) \code{eco_hd_marine} (recommended for marine species): marine
+#' ecoregions (Spalding et al. 2007) plus pelagic provinces (Spalding et al.
+#' 2012), so it covers the open ocean. Levels: \code{"ECOREGION"},
+#' \code{"PROVINC"}, \code{"REALM"}. \code{"ECOREGION"} is empty for the 37
+#' pelagic provinces (\code{TYPE = "PPOW"}): with \code{ecoreg_name = "ECOREGION"},
+#' \code{get_range()} keeps their records and names each one
+#' \code{"unnamed_<row>"} (use \code{"PROVINC"} for named open-ocean
+#' provinces). The archive holds two versions,
+#' and \code{read_ecoreg()} provides both: it returns the polygons that are
+#' not clipped to the coast (coastal ecoregions extend over land, so records
+#' on the shore fall inside), with the coast-clipped polygons attached as
+#' \code{attr(x, "coast_clipped")}. \code{get_range()} builds the range on
+#' the first and cuts the final range with the second, so the range holds no
+#' land. In a test on 160 marine species (IUCN maps, balanced), this kept
+#' nearly all records (0.2% outside vs 15% with the coast-clipped polygons
+#' alone) and raised TSS from 0.36 to 0.41.
+#'
+#' \code{eco_marine} (coastal ecoregions only, no open ocean) remains
+#' available; its polygons extend over land and ranges built on it are not cut
+#' to the sea.
 #' 
 #' (4) \code{eco_fresh} for freshwater species, based on Abell et al. (2008).
+#' Level: \code{"ECOREGION"}.
+#'
+#' Layers are returned as published, without repairing invalid geometries;
+#' \code{get_range()} repairs only the ecoregions it uses.
 #' @return An ecoregion layer as a \code{SpatVector} or \code{sf} object,
-#' depending on \code{format}.
+#' depending on \code{format}; for \code{eco_hd_marine}, with the
+#' coast-clipped polygons in \code{attr(x, "coast_clipped")} (see Details).
 #' @references
 #' Olson, D. M., Dinerstein, E., Wikramanayake, E. D., Burgess, N. D.,
 #' Powell, G. V. N., Underwood, E. C., D'Amico, J. A., Itoua, I.,
@@ -331,18 +368,18 @@ check_and_get_ecoreg <- function(ecoreg_name = "eco_terra", save_dir = NULL) {
 read_ecoreg <- function(ecoreg_name = "eco_terra",
                         save_dir = NULL,
                         format = "SpatVector") {
-    # First function
+    # Check the format before any download
+    if (!(is.character(format) && length(format) == 1 &&
+        format %in% c("SpatVector", "sf"))) {
+      stop("'format' must be \"SpatVector\" or \"sf\".", call. = FALSE)
+    }
     save_dir <- get_save_dir(save_dir)
   
     # check and if non existing get ecoreg
     check_and_get_ecoreg(ecoreg_name, save_dir)
 
     # Load the shapefile
-    shp_path <- list.files(
-     file.path(save_dir, ecoreg_name),
-     pattern = "\\.shp$",
-     full.names = TRUE
-    )
+    shp_path <- .ecoreg_shp(save_dir, ecoreg_name)
 
     # Fail gracefully when the layer could not be obtained: an unreachable
     # remote source must not raise an error (CRAN policy on internet resources)
@@ -357,10 +394,16 @@ read_ecoreg <- function(ecoreg_name = "eco_terra",
 
     shp <- terra::vect(shp_path)
 
+    # Coast-clipped polygons of the same archive (eco_hd_marine), used by
+    # get_range() to cut ranges to the sea
+    coast_path <- .ecoreg_shp(save_dir, ecoreg_name, which = "coast")
+    coast <- if (length(coast_path)) terra::vect(coast_path) else NULL
+
     # SHP case
     if (format == "sf") {
      shp <- sf::st_as_sf(shp)
     }
+    if (!is.null(coast)) attr(shp, "coast_clipped") <- coast
     
     return(shp)
 }
