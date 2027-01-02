@@ -12,7 +12,7 @@ Species distributions are mostly mapped from expert ranges (for example, [IUCN](
 
 **gbif.range** complements both by building ecologically informed range maps from sparse observations, from GBIF or from your own data. Its maps can be used where expert maps are missing or too coarse, and can constrain SDMs to realistic areas. By keeping each range within the ecoregions a species occupies, and adapting distances to its records, the method also agrees better with expert maps, on average, than traditional convex hulls. Users only choose an ecoregion layer and a strategy (strict, balanced or inclusive). The animation below shows the four steps for the tiger (*Panthera tigris*):
 
-<p align="center"><img src="man/figures/how_it_works.gif" width="75%" alt="How gbif.range works: records, isolated records set aside, occupied ecoregions, range map"/></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/how_it_works_dark.gif"><img src="man/figures/how_it_works.gif" width="75%" alt="How gbif.range works: records, isolated records set aside, occupied ecoregions, range map"/></picture></p>
 
 1. **Get the records.** Observations are retrieved from the [Global Biodiversity Information Facility (GBIF)](https://www.gbif.org), synonyms included, and cleaned with 13 configurable filters. `get_doi()` gives a citable GBIF reference. You can also use your own observations: any table with `decimalLongitude` and `decimalLatitude` columns works.
 2. **Set isolated records aside.** Isolated or misplaced records are left out, so that they do not inflate the range.
