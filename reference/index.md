@@ -20,6 +20,7 @@ Download and inspect GBIF occurrences
   : Create Tiled GBIF Geometry Queries
 
 - [`getGBIF()`](https://8ginette8.github.io/gbif.range/reference/getGBIF.md)
+  [`print(`*`<getGBIF>`*`)`](https://8ginette8.github.io/gbif.range/reference/getGBIF.md)
   :
 
   Constructor for `getGBIF` Objects

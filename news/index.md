@@ -334,6 +334,15 @@ Thanks to [@hyoved](https://github.com/hyoved) and
 
 ### Other changes
 
+- [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+  stops on an unknown argument (for example a misspelled
+  `occ_download_user`) and names it, instead of ignoring it; `...` still
+  passes
+  [`CoordinateCleaner::cd_round()`](https://ropensci.github.io/CoordinateCleaner/reference/cd_round.html)
+  arguments. An empty
+  [`get_gbif()`](https://8ginette8.github.io/gbif.range/reference/get_gbif.md)
+  output prints one line with the reason (for example missing GBIF
+  credentials) instead of its empty columns; the object is unchanged.
 - Console messages are shorter and plainer, with no empty lines. In an
   interactive session with `verbose = TRUE`, long steps show one line,
   `running \ 45%`, with the share done (records or map tiles in

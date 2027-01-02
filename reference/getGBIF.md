@@ -7,6 +7,9 @@ the package.
 
 ``` r
 getGBIF(df)
+
+# S3 method for class 'getGBIF'
+print(x, ...)
 ```
 
 ## Arguments
@@ -15,6 +18,16 @@ getGBIF(df)
 
   A data frame containing GBIF occurrence records.
 
+- x:
+
+  A `getGBIF` object.
+
+- ...:
+
+  Passed to the `data.frame` print method.
+
 ## Value
 
-An object of class `c("getGBIF", "data.frame")`.
+An object of class `c("getGBIF", "data.frame")`. Printed with no
+records, it shows one line with the reason (e.g. missing GBIF
+credentials) instead of its empty columns.

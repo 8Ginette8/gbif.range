@@ -233,7 +233,8 @@ get_gbif(
 - ...:
 
   Additional arguments passed to
-  [`CoordinateCleaner::cd_round()`](https://ropensci.github.io/CoordinateCleaner/reference/cd_round.html).
+  [`CoordinateCleaner::cd_round()`](https://ropensci.github.io/CoordinateCleaner/reference/cd_round.html)
+  (e.g. `T1`, `test`); any other name stops with an error.
 
 ## Value
 

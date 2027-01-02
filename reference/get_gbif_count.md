@@ -195,12 +195,12 @@ get_gbif_count(
   geo = shp.lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      44531 |
+#> | Total number (all records)    :      44533 |
 #> | Kept records                  :       6639 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> [1] 44531  6639
+#> [1] 44533  6639
 
 # }
 ```

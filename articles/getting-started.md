@@ -229,13 +229,14 @@ attr(obs_dd, "method")
 get_status("Delphinus delphis", level = "all")
 
 # eco_hd_marine covers coastal ecoregions and the open ocean, and the range
-# is cut to the sea
+# is cut to the sea. elevation = TRUE also keeps only the depths of the records
 eco_sea <- read_ecoreg(ecoreg_name = "eco_hd_marine", save_dir = tempdir())
-range_dd <- get_range(obs_dd, eco_sea, "PROVINC")
+range_dd <- get_range(obs_dd, eco_sea, "PROVINC", elevation = TRUE)
+range_dd$diagnostics$elevation$band   # depth band in m
 
 # Plot
 terra::plot(countries, col = "#bcbddc")
-terra::plot(range_dd$rangeOutput, col = "#238b45",
+terra::plot(range_dd$rangeOutput, col = "#238b45", border = NA,
             add = TRUE, axes = FALSE, legend = FALSE)
 graphics::points(obs_dd[, c("decimalLongitude", "decimalLatitude")],
        pch = 20, col = "#99340470", cex = 0.5)
@@ -251,8 +252,11 @@ are kept, together with the coast-clipped polygons that
 uses to cut the final range to the sea. Coarser levels such as `"REALM"`
 are possible, and `"ECOREGION"` also works, with open-ocean polygons
 named `"unnamed_<row>"`. The resulting map follows the GBIF sampling
-pattern: it can only cover areas where records exist. This takes a few
-minutes; for coastal species, `eco_marine` is much faster.
+pattern: it can only cover areas where records exist. With
+`elevation = TRUE`, only the depths of the records are kept (here about
+-5,200 to 400 m), which removes the deep ocean basins. This takes about
+7 minutes (the first call also downloads the ~210 MB elevation layer);
+for coastal species, `eco_marine` is much faster.
 
 ## Available ecoregions
 

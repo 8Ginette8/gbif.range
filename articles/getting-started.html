@@ -362,13 +362,14 @@ record; see Part 1.</p>
 <span><span class="fu"><a href="../reference/get_status.html">get_status</a></span><span class="op">(</span><span class="st">"Delphinus delphis"</span>, level <span class="op">=</span> <span class="st">"all"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># eco_hd_marine covers coastal ecoregions and the open ocean, and the range</span></span>
-<span><span class="co"># is cut to the sea</span></span>
+<span><span class="co"># is cut to the sea. elevation = TRUE also keeps only the depths of the records</span></span>
 <span><span class="va">eco_sea</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_ecoreg.html">read_ecoreg</a></span><span class="op">(</span>ecoreg_name <span class="op">=</span> <span class="st">"eco_hd_marine"</span>, save_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">range_dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_sea</span>, <span class="st">"PROVINC"</span><span class="op">)</span></span>
+<span><span class="va">range_dd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/get_range.html">get_range</a></span><span class="op">(</span><span class="va">obs_dd</span>, <span class="va">eco_sea</span>, <span class="st">"PROVINC"</span>, elevation <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">range_dd</span><span class="op">$</span><span class="va">diagnostics</span><span class="op">$</span><span class="va">elevation</span><span class="op">$</span><span class="va">band</span>   <span class="co"># depth band in m</span></span>
 <span></span>
 <span><span class="co"># Plot</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">countries</span>, col <span class="op">=</span> <span class="st">"#bcbddc"</span><span class="op">)</span></span>
-<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_dd</span><span class="op">$</span><span class="va">rangeOutput</span>, col <span class="op">=</span> <span class="st">"#238b45"</span>,</span>
+<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">range_dd</span><span class="op">$</span><span class="va">rangeOutput</span>, col <span class="op">=</span> <span class="st">"#238b45"</span>, border <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>            add <span class="op">=</span> <span class="cn">TRUE</span>, axes <span class="op">=</span> <span class="cn">FALSE</span>, legend <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/points.html" class="external-link">points</a></span><span class="op">(</span><span class="va">obs_dd</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"decimalLongitude"</span>, <span class="st">"decimalLatitude"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>       pch <span class="op">=</span> <span class="fl">20</span>, col <span class="op">=</span> <span class="st">"#99340470"</span>, cex <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></code></pre></div>
@@ -380,9 +381,12 @@ polygons that <code><a href="../reference/get_range.html">get_range()</a></code>
 the sea. Coarser levels such as <code>"REALM"</code> are possible, and
 <code>"ECOREGION"</code> also works, with open-ocean polygons named
 <code>"unnamed_&lt;row&gt;"</code>. The resulting map follows the GBIF
-sampling pattern: it can only cover areas where records exist. This
-takes a few minutes; for coastal species, <code>eco_marine</code> is
-much faster.</p>
+sampling pattern: it can only cover areas where records exist. With
+<code>elevation = TRUE</code>, only the depths of the records are kept
+(here about -5,200 to 400 m), which removes the deep ocean basins. This
+takes about 7 minutes (the first call also downloads the ~210 MB
+elevation layer); for coastal species, <code>eco_marine</code> is much
+faster.</p>
 </div>
 <div class="section level2">
 <h2 id="available-ecoregions">Available ecoregions<a class="anchor" aria-label="anchor" href="#available-ecoregions"></a>
