@@ -29,17 +29,17 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/8Ginette8/gbif.range/blob/main/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/8Ginette8/gbif.range/blob/v2.0.1/DESCRIPTION)
 
 Chauvier Y, Hagen O, Pinkert S, Albouy C, Fopp F, Brun P, Descombes P,
 Altermatt F, Pellissier L, Csillery K (2027). *gbif.range: Species Range
-Mapping from GBIF Using Ecoregion Constraints*. R package version 2.0.0,
+Mapping from GBIF Using Ecoregion Constraints*. R package version 2.0.1,
 <https://github.com/8Ginette8/gbif.range>.
 
     @Manual{,
       title = {gbif.range: Species Range Mapping from GBIF Using Ecoregion Constraints},
       author = {Yohann Chauvier and Oskar Hagen and Stefan Pinkert and Camille Albouy and Fabian Fopp and Philipp Brun and Patrice Descombes and Florian Altermatt and Loïc Pellissier and Katalin Csillery},
       year = {2027},
-      note = {R package version 2.0.0},
+      note = {R package version 2.0.1},
       url = {https://github.com/8Ginette8/gbif.range},
     }

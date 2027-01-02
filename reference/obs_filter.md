@@ -75,7 +75,7 @@ obs_paed <- get_gbif(
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> Automatic choice: method = "search" (802 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Paederota bonarota...
-#> 802 records downloaded in 3.6 s
+#> 802 records downloaded in 3.3 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
@@ -104,7 +104,7 @@ obs_saxi <- get_gbif(
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> Automatic choice: method = "search" (447 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Saxifraga cernua...
-#> 447 records downloaded in 3.7 s
+#> 447 records downloaded in 2.9 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining

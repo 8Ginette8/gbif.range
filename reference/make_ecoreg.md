@@ -150,7 +150,7 @@ obs_paed <- get_gbif(
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> Automatic choice: method = "search" (802 records; the limit is 80,000 for a grain below 10 km)
 #> Downloading the GBIF records of Paederota bonarota...
-#> 802 records downloaded in 5.2 s
+#> 802 records downloaded in 3.7 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
