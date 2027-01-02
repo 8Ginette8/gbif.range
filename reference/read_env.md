@@ -118,10 +118,10 @@ to build custom ecoregions from them.
 # Climate layers for Australia, then 60 custom ecoregions
 env <- read_env("climate", extent = c(112, 155, -45, -9), save_dir = tempdir())
 #> Files downloaded to tempdir() are kept for this R session only; set 'save_dir' (or options(gbif.range.save_dir = <folder>)) to keep them.
-#> Downloading bio1 (Mean annual temperature, 3 to 11 MB) to /tmp/Rtmps2yTLJ
-#> Downloading bio12 (Annual precipitation, 3 to 11 MB) to /tmp/Rtmps2yTLJ
-#> Downloading bio4 (Temperature seasonality (SD of monthly means), 3 to 11 MB) to /tmp/Rtmps2yTLJ
-#> Downloading bio15 (Precipitation seasonality (coefficient of variation), 3 to 11 MB) to /tmp/Rtmps2yTLJ
+#> Downloading bio1 (Mean annual temperature, 3 to 11 MB) to /tmp/RtmpjmiHZn
+#> Downloading bio12 (Annual precipitation, 3 to 11 MB) to /tmp/RtmpjmiHZn
+#> Downloading bio4 (Temperature seasonality (SD of monthly means), 3 to 11 MB) to /tmp/RtmpjmiHZn
+#> Downloading bio15 (Precipitation seasonality (coefficient of variation), 3 to 11 MB) to /tmp/RtmpjmiHZn
 if (!is.null(env)) {
   eco <- make_ecoreg(env, nclass = 60)
 }

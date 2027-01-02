@@ -40,8 +40,8 @@ which calls this function internally before loading the layer.
 ``` r
 # \donttest{
 check_and_get_ecoreg("eco_terra", save_dir = tempdir())
-#> eco_terra not found in /tmp/Rtmps2yTLJ: downloading it
+#> eco_terra not found in /tmp/RtmpjmiHZn: downloading it
 #> Downloading eco_terra (Terrestrial Ecoregions of the World)...
-#> eco_terra saved in /tmp/Rtmps2yTLJ/eco_terra
+#> eco_terra saved in /tmp/RtmpjmiHZn/eco_terra
 # }
 ```

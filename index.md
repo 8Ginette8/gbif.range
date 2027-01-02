@@ -19,10 +19,15 @@ species, while modelling workflows require advanced technical expertise
 and highly accurate, spatially continuous occurrence data that often
 demand intensive error-cleaning. The **gbif.range** R package overcomes
 these limitations by providing a user-friendly, integrated workflow to
-generate ecologically informed range maps from sparse observations:
-records are grouped, isolated records set aside, and each occupied
-ecoregion receives the part of the range its records support, with
-distances that adapt to the species’ extent and record density.
+generate ecologically informed range maps from sparse observations: (1)
+records are retrieved from GBIF, (2) isolated or misplaced records are
+set aside, (3) the ecoregions occupied by the remaining records are
+identified, and (4) the range is built inside these ecoregions, each
+receiving the part its records support, with distances that adapt to the
+species’ extent and record density.
+
+![How gbif.range works: records, isolated records set aside, occupied
+ecoregions, range map](reference/figures/how_it_works.gif)
 
 To streamline data acquisition, **gbif.range** handles synonym-aware
 [Global Biodiversity Information Facility (GBIF)](https://www.gbif.org)
@@ -44,9 +49,6 @@ low-barrier alternative to traditional modeling approaches.
 
 For full documentation, workflows, and examples, visit the **[package
 website](https://8ginette8.github.io/gbif.range/)**.
-
-![How gbif.range works: records, isolated records set aside, occupied
-ecoregions, range map](reference/figures/how_it_works.gif)
 
 ## Installation
 

@@ -143,28 +143,28 @@ obs_paed <- get_gbif(
   grain = 1
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1292 |
-#> | Kept records                  :        801 |
+#> | Total number (all records)    :       1293 |
+#> | Kept records                  :        802 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> Automatic choice: method = "search" (801 records; the limit is 80,000 for a grain below 10 km)
+#> Automatic choice: method = "search" (802 records; the limit is 80,000 for a grain below 10 km)
 #> Downloading the GBIF records of Paederota bonarota...
-#> 801 records downloaded in 3.6 s
+#> 802 records downloaded in 4.2 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering     156       645
-#>       Duplicated records      45       600
-#>          Absence records       0       600
-#>          Basis selection      78       522
-#>  Establishment selection       0       522
-#>               Time frame       0       522
-#>        Identical records       0       522
-#>         Raster centroids       0       522
-#> Initial records         : 801
+#>          Grain filtering     156       646
+#>       Duplicated records      45       601
+#>          Absence records       0       601
+#>          Basis selection      78       523
+#>  Establishment selection       0       523
+#>               Time frame       0       523
+#>        Identical records       0       523
+#>         Raster centroids       0       523
+#> Initial records         : 802
 #> Total removed           : 279
-#> Final records (XY)      : 522
+#> Final records (XY)      : 523
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 
@@ -201,8 +201,8 @@ graphics::points(
 
 }
 #> ## Start of computation for species: Paederota bonarota ###
-#> 509 locations; 0 outside the ecoregions; 4 isolated (removed); extent 207 km
-#> 32 occupied ecoregion(s): buffer = 27, fill = 5
+#> 510 locations; 0 outside the ecoregions; 4 isolated (removed); extent 206 km
+#> 32 occupied ecoregion(s): buffer = 26, fill = 6
 #> ## End of computation for species: Paederota bonarota ###
 
 # }

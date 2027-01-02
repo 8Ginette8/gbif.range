@@ -68,28 +68,28 @@ obs_paed <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :       1292 |
-#> | Kept records                  :        801 |
+#> | Total number (all records)    :       1293 |
+#> | Kept records                  :        802 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
-#> Automatic choice: method = "search" (801 records; the limit is 10,000 for a grain of 10 km or more)
+#> Automatic choice: method = "search" (802 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Paederota bonarota...
-#> 801 records downloaded in 2.6 s
+#> 802 records downloaded in 3.0 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
-#>          Grain filtering      20       781
-#>       Duplicated records      83       698
-#>          Absence records       0       698
-#>          Basis selection     137       561
-#>  Establishment selection       0       561
-#>               Time frame       0       561
-#>        Identical records       0       561
-#>         Raster centroids       0       561
-#> Initial records         : 801
+#>          Grain filtering      20       782
+#>       Duplicated records      83       699
+#>          Absence records       0       699
+#>          Basis selection     137       562
+#>  Establishment selection       0       562
+#>               Time frame       0       562
+#>        Identical records       0       562
+#>         Raster centroids       0       562
+#> Initial records         : 802
 #> Total removed           : 240
-#> Final records (XY)      : 561
+#> Final records (XY)      : 562
 #> ----------------------------------------------
 #> Final records (no XY)   : 0
 obs_saxi <- get_gbif(
@@ -97,14 +97,14 @@ obs_saxi <- get_gbif(
   geo = shp_lonlat
 )
 #> |--------------------------------------------|
-#> | Total number (all records)    :      20937 |
+#> | Total number (all records)    :      20942 |
 #> | Kept records                  :        447 |
 #> |--------------------------------------------|
 #> | Kept records according to parameters:
 #> | spatial_issue = FALSE, has_xy = TRUE by default ('geo' was set)
 #> Automatic choice: method = "search" (447 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Saxifraga cernua...
-#> 447 records downloaded in 2.6 s
+#> 447 records downloaded in 3.5 s
 #> Filtering of the records with coordinates:
 #> ----------------------------------------------
 #>                     step removed remaining
