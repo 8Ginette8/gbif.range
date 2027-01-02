@@ -195,7 +195,7 @@ if (requireNamespace("data.table", quietly = TRUE)) {
 #> 1   Hyaena hyaena       20
 #> 2 Crocuta crocuta       20
 #>                                                                     range_file
-#> 1   /tmp/RtmpjmiHZn/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena.rds
-#> 2 /tmp/RtmpjmiHZn/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta.rds
+#> 1   /tmp/RtmpBvtNJP/gbif_range_help/range_speciesKey_5218777_Hyaena_hyaena.rds
+#> 2 /tmp/RtmpBvtNJP/gbif_range_help/range_speciesKey_5218781_Crocuta_crocuta.rds
 # }
 ```

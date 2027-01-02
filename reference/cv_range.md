@@ -166,7 +166,7 @@ obs_am <- get_gbif(sp_name = "Ailuropoda melanoleuca")
 #> | spatial_issue = FALSE, has_xy = TRUE
 #> Automatic choice: method = "search" (70 records; the limit is 10,000 for a grain of 10 km or more)
 #> Downloading the GBIF records of Ailuropoda melanoleuca...
-#> 70 records downloaded in 1.5 s
+#> 70 records downloaded in 1.4 s
 #> Filtering of the records with coordinates:
 #> ---------------------------------------------
 #>                     step removed remaining

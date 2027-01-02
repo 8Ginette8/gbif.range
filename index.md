@@ -10,42 +10,47 @@ Downloads](https://cranlogs.r-pkg.org/badges/gbif.range)](https://CRAN.R-project
 [![Total
 Downloads](https://cranlogs.r-pkg.org/badges/grand-total/gbif.range)](https://CRAN.R-project.org/package=gbif.range)
 
-Mapping species distribution mostly relies on expert ranges (for
-example,
+Species distributions are mostly mapped from expert ranges (for example,
 [IUCN](https://www.iucnredlist.org/resources/spatial-data-download) and
-[EUFORGEN](https://www.euforgen.org/species)) or predictive modeling.
-However, expert maps remain unavailable for many rare and regional
-species, while modelling workflows require advanced technical expertise
-and highly accurate, spatially continuous occurrence data that often
-demand intensive error-cleaning. The **gbif.range** R package overcomes
-these limitations by providing a user-friendly, integrated workflow to
-generate ecologically informed range maps from sparse observations: (1)
-records are retrieved from GBIF, (2) isolated or misplaced records are
-set aside, (3) the ecoregions occupied by the remaining records are
-identified, and (4) the range is built inside these ecoregions, each
-receiving the part its records support, with distances that adapt to the
-species’ extent and record density.
+[EUFORGEN](https://www.euforgen.org/species)) or species distribution
+models (SDMs). However, expert maps are missing for many rare and
+regional species and are often coarse, while SDMs need many records,
+technical expertise and many decisions.
+
+**gbif.range** complements both by building ecologically informed range
+maps from sparse observations, from GBIF or from your own data. Its maps
+can be used where expert maps are missing or too coarse, and can
+constrain SDMs to realistic areas. By keeping each range within the
+ecoregions a species occupies, and adapting distances to its records,
+the method also agrees better with expert maps, on average, than
+traditional convex hulls. Users only choose an ecoregion layer and a
+strategy (strict, balanced or inclusive). The animation below shows the
+four steps for the tiger (*Panthera tigris*):
 
 ![How gbif.range works: records, isolated records set aside, occupied
 ecoregions, range map](reference/figures/how_it_works.gif)
 
-To streamline data acquisition, **gbif.range** handles synonym-aware
-[Global Biodiversity Information Facility (GBIF)](https://www.gbif.org)
-retrieval within GBIF’s usage guidelines: the occurrence search for most
-species (capped at 80,000 records), a ~10 km grid of occupied cells from
-GBIF’s density maps for species with many records, or a GBIF download
-with its own DOI when record-level detail is needed at fine grain.
-[`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
-turns any of these into a citable GBIF reference. The package also
-automates data curation via 13 custom and configurable
-`CoordinateCleaner` filters, and constrains estimated ranges using
-built-in or custom terrestrial, marine, and freshwater ecoregion layers
-to prevent over-prediction into non-viable habitats. For large-scale
-workflows, a dedicated disk-based pipeline processes multi-species
-exports without memory limits, while built-in checks (a jackknife for
-sparse species, a robustness index, cross-validation) and evaluation
-against independent datasets support map validation, offering a robust,
-low-barrier alternative to traditional modeling approaches.
+1.  **Get the records.** Observations are retrieved from the [Global
+    Biodiversity Information Facility (GBIF)](https://www.gbif.org),
+    synonyms included, and cleaned with 13 configurable filters.
+    [`get_doi()`](https://8ginette8.github.io/gbif.range/reference/get_doi.md)
+    gives a citable GBIF reference. You can also use your own
+    observations: any table with `decimalLongitude` and
+    `decimalLatitude` columns works.
+2.  **Set isolated records aside.** Isolated or misplaced records are
+    left out, so that they do not inflate the range.
+3.  **Find the occupied ecoregions.** The remaining records are matched
+    to terrestrial, marine or freshwater ecoregions, either built-in or
+    custom.
+4.  **Build the range.** Each occupied ecoregion receives the part of
+    the range its records support.
+
+The package also includes:
+
+- **Map validation:** a jackknife for sparse species, a robustness
+  index, cross-validation, and evaluation against independent datasets.
+- **Large-scale studies:** a disk-based pipeline that processes
+  multi-species GBIF exports without memory limits.
 
 For full documentation, workflows, and examples, visit the **[package
 website](https://8ginette8.github.io/gbif.range/)**.
