@@ -101,7 +101,8 @@
 #' when done and never shown in scripts or reports.
 #' @param method Character. Retrieval method: \code{"auto"} (default),
 #' \code{"search"}, \code{"download"} or \code{"grid"}. See \strong{Methods}.
-#' @param ... Additional arguments passed to \code{CoordinateCleaner::cd_round()}.
+#' @param ... Additional arguments passed to \code{CoordinateCleaner::cd_round()}
+#' (e.g. \code{T1}, \code{test}); any other name stops with an error.
 #' @details
 #' The function follows the same taxonomic matching logic used by the GBIF
 #' website. Internally, the input name is first resolved against the GBIF
@@ -320,6 +321,9 @@ get_gbif <- function(sp_name = NULL,
 	### Stop messages
 	######################################################
 
+	# Arguments in '...' go to CoordinateCleaner::cd_round(): anything else
+	# (e.g. a misspelled argument name) stops here, instead of being ignored
+	.gbif_check_dots(names(substitute(list(...)))[-1])
 
 	# Removed arguments (stops kept for 2.0.x, to be dropped in 2.1)
 	if (!is.null(occ_samp)) {
@@ -432,8 +436,10 @@ get_gbif <- function(sp_name = NULL,
 	}
 
 	# Empty output, with the method (once known) like every other output
-	empty <- function() {
+	# 'reason' is shown when the empty output is printed (print.getGBIF())
+	empty <- function(reason = NULL) {
 		attr(e.output, "method") <- if (method == "auto") NULL else method
+		attr(e.output, "reason") <- reason
 		e.output
 	}
 
@@ -450,7 +456,7 @@ get_gbif <- function(sp_name = NULL,
 		}
 		if (error_skip) {
 			warning(msg, call. = FALSE)
-			return(empty())
+			return(empty(msg))
 		}
 		stop(msg, call. = FALSE)
 	}
@@ -459,7 +465,7 @@ get_gbif <- function(sp_name = NULL,
 	fail <- function(msg) {
 		if (error_skip) {
 			if (isTRUE(verbose)) message(msg)
-			return(empty())
+			return(empty(msg))
 		}
 		stop(msg, call. = FALSE)
 	}
@@ -481,9 +487,13 @@ get_gbif <- function(sp_name = NULL,
 				"and try again later.")
 			if (!error_skip) stop(msg, call. = FALSE)
 			message(msg)
-			structure(list(), class = "gbif_failed")
+			structure(list(msg = msg), class = "gbif_failed")
 		})
-	if (inherits(sp.key, "gbif_failed") || is.null(sp.key)) return(empty())
+	if (inherits(sp.key, "gbif_failed")) return(empty(sp.key$msg))
+	if (is.null(sp.key)) {
+		return(empty(paste0("'", sp_name, "' was not matched in the GBIF backbone ",
+			"(see get_status() and the 'search', 'rank', ... arguments)")))
+	}
 
 	# Study area: bounding box of 'geo' (as in 1.9.2)
 	geo <- .gbif_geo(geo)
@@ -496,7 +506,7 @@ get_gbif <- function(sp_name = NULL,
 	# Cancel request if n == 0
 	if (gbif.records == 0) {
 		if (isTRUE(verbose)) message("No species records found...")
-		return(empty())
+		return(empty("GBIF has no records for this name with these settings"))
 	}
 
 
@@ -609,7 +619,7 @@ get_gbif <- function(sp_name = NULL,
 	}
 	if (is.null(gbif.compile) || nrow(gbif.compile) == 0) {
 		if (isTRUE(verbose)) message("No species records found...")
-		return(empty())
+		return(empty("GBIF returned no records for this name with these settings"))
 	}
 	vcat(sprintf("%s records downloaded in %.1f s%s\n", .gbif_fmt(nrow(gbif.compile)),
 		as.numeric(difftime(Sys.time(), t.dl, units = "secs")),
@@ -941,7 +951,7 @@ get_gbif <- function(sp_name = NULL,
 
 		} else {
 			if (isTRUE(verbose)) message("No records left after filtering...")
-			return(empty())
+			return(empty("no records left after filtering (see the filtering arguments)"))
 		}
 	}
 

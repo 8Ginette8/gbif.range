@@ -253,6 +253,11 @@ Thanks to @hyoved and @ManonGros for their reports.
   output is removed (it gave an `"error"` row for every species).
 
 ## Other changes
+* `get_gbif()` stops on an unknown argument (for example a misspelled
+  `occ_download_user`) and names it, instead of ignoring it; `...` still
+  passes `CoordinateCleaner::cd_round()` arguments. An empty `get_gbif()`
+  output prints one line with the reason (for example missing GBIF
+  credentials) instead of its empty columns; the object is unchanged.
 * Console messages are shorter and plainer, with no empty lines. In an
   interactive session with `verbose = TRUE`, long steps show one line,
   `running \ 45%`, with the share done (records or map tiles in

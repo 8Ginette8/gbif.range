@@ -29,13 +29,31 @@ getRange <- setRefClass("getRange",
 #' in the package.
 #'
 #' @param df A data frame containing GBIF occurrence records.
-#' @return An object of class \code{c("getGBIF", "data.frame")}.
+#' @return An object of class \code{c("getGBIF", "data.frame")}. Printed with no
+#' records, it shows one line with the reason (e.g. missing GBIF credentials)
+#' instead of its empty columns.
 #' @export
 getGBIF <- function(df) {
     if (!is.data.frame(df)) {
         stop("Input must be a data.frame")
     }
     structure(df, class = c("getGBIF", "data.frame"))
+}
+
+# An empty get_gbif() output prints one line with the reason instead of the
+# list of its empty columns (which hid the message printed before it). The
+# object is unchanged; with records, the usual data.frame print.
+#' @rdname getGBIF
+#' @param x A \code{getGBIF} object.
+#' @param ... Passed to the \code{data.frame} print method.
+#' @export
+print.getGBIF <- function(x, ...) {
+    if (nrow(x) == 0) {
+        r <- attr(x, "reason")
+        cat("getGBIF: no records", if (length(r)) paste0(". ", r) else "", "\n", sep = "")
+        return(invisible(x))
+    }
+    NextMethod()
 }
 
 ### =========================================================================

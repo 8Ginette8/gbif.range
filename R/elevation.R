@@ -55,6 +55,11 @@
 .elev_filter <- function(range, loc, elevation, verbose = TRUE) {
 	info <- list(band = NULL, locations = 0, area_km2 = NA, area_removed_km2 = 0,
 		applied = FALSE)
+	# terra's own progress bars (large rasters, e.g. a marine range at ~2 km)
+	# would break the console lines: off here, restored afterwards
+	old.progress <- terra::terraOptions(print = FALSE)$progress
+	terra::terraOptions(progress = 0)
+	on.exit(terra::terraOptions(progress = old.progress), add = TRUE)
 	dem <- .elev_dem(elevation, range)
 	if (is.null(dem)) {
 		warning("Elevation layer not available: range not filtered by elevation.",
@@ -71,13 +76,29 @@
 	}
 	info$locations <- attr(b, "locations"); info$band <- as.numeric(b)
 	a0 <- sum(.ra_area(range))
-	d <- terra::crop(dem, range, snap = "out")
-	# touches = TRUE: cells along the range border are judged on their own
-	# elevation (centre-only masking would cut the border everywhere)
-	d <- terra::mask(d, range, touches = TRUE)
-	k <- terra::ifel(d >= b[1] & d <= b[2], 1, NA)
-	p <- terra::as.polygons(k, dissolve = TRUE)
-	out <- if (nrow(p)) terra::intersect(range, p) else range[0, ]
+	# One ecoregion (row) at a time, each on the DEM cropped to its own
+	# extent: same cells as one mask of the whole range, but much faster and
+	# lighter for very large ranges (e.g. a world-wide marine species: 2.4
+	# instead of 8 min, 9 instead of 13 GB). touches = TRUE: cells along the
+	# border are judged on their own elevation (centre-only masking would cut
+	# the border everywhere).
+	if (.progress_start("get_range", nrow(range), verbose)) {
+		on.exit(.progress_end("get_range"), add = TRUE)
+	}
+	pieces <- list()
+	for (i in seq_len(nrow(range))) {
+		r <- range[i]
+		d <- terra::mask(terra::crop(dem, r, snap = "out"), r, touches = TRUE)
+		k <- terra::ifel(d >= b[1] & d <= b[2], 1, NA)
+		p <- terra::as.polygons(k, dissolve = TRUE)
+		if (nrow(p)) {
+			x <- terra::intersect(r, p)
+			if (nrow(x)) pieces[[length(pieces) + 1]] <- x
+		}
+		.progress_tick("get_range")
+	}
+	.progress_end("get_range")
+	out <- if (length(pieces)) do.call(rbind, pieces) else range[0, ]
 	if (!nrow(out)) {
 		warning("No part of the range lies within the elevation band: range ",
 			"not filtered by elevation.", call. = FALSE)

@@ -141,3 +141,24 @@ test_that("elevation = TRUE never gives the coverage warning (date line, pole)",
   r <- expect_no_warning(get_range(occ, eco, "ECO_NAME", elevation = TRUE, verbose = FALSE))
   expect_true(r$diagnostics$elevation$applied)
 })
+
+test_that("elevation filter ecoregion by ecoregion: same cut as one mask of the whole range", {
+  sq <- function(x0, x1, y0, y1) terra::as.polygons(terra::ext(x0, x1, y0, y1),
+    crs = "EPSG:4326")
+  range <- rbind(sq(0, 10, 0, 10), sq(10, 20, 0, 10), sq(30, 40, 0, 10))
+  range$ECO <- c("a", "b", "c"); range$species <- "x"
+  dem <- terra::rast(terra::ext(-5, 45, -5, 15), resolution = 0.5, crs = "EPSG:4326")
+  xy <- terra::crds(dem)
+  # 'c' lies entirely above the band: dropped
+  terra::values(dem) <- ifelse(xy[, 1] > 30, 5000, (xy[, 1] + xy[, 2]) * 50)
+  loc <- cbind(c(2, 5, 8, 12, 15), c(2, 5, 8, 3, 6))
+  b <- gbif.range:::.elev_band(loc, dem)
+  # the cut as one mask of the whole range (the earlier code)
+  d <- terra::mask(terra::crop(dem, range, snap = "out"), range, touches = TRUE)
+  p <- terra::as.polygons(terra::ifel(d >= b[1] & d <= b[2], 1, NA), dissolve = TRUE)
+  ref <- terra::intersect(range, p)[, names(range)]
+  ef <- suppressMessages(gbif.range:::.elev_filter(range, loc, dem, verbose = TRUE))
+  expect_identical(ef$range$ECO, ref$ECO)
+  expect_equal(terra::expanse(ef$range), terra::expanse(ref), tolerance = 1e-10)
+  expect_true(ef$info$applied)
+})

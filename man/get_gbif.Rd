@@ -156,7 +156,8 @@ when done and never shown in scripts or reports.}
 \item{method}{Character. Retrieval method: \code{"auto"} (default),
 \code{"search"}, \code{"download"} or \code{"grid"}. See \strong{Methods}.}
 
-\item{...}{Additional arguments passed to \code{CoordinateCleaner::cd_round()}.}
+\item{...}{Additional arguments passed to \code{CoordinateCleaner::cd_round()}
+(e.g. \code{T1}, \code{test}); any other name stops with an error.}
 }
 \value{
 A \code{getGBIF} object (a data.frame subclass) containing the

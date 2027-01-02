@@ -339,3 +339,30 @@ test_that("has_xy not TRUE: auto never grids, search is not split by area", {
 	expect_equal(got$windows, list(NULL))
 	expect_equal(got$limit, 80000)
 })
+
+test_that("an empty output prints one line with the reason, not its columns", {
+	r <- suppressMessages(route(80001, grain = 1, error_skip = TRUE, verbose = TRUE))
+	out <- utils::capture.output(print(r$res))
+	expect_length(out, 1)
+	expect_match(out, "^getGBIF: no records\\. This query needs a GBIF download.*credentials are missing")
+	# the object itself is unchanged: 0 rows, the usual columns and class
+	expect_equal(nrow(r$res), 0)
+	expect_true(all(c("decimalLongitude", "decimalLatitude", "year") %in% names(r$res)))
+	expect_s3_class(r$res, c("getGBIF", "data.frame"))
+	# no reason stored: still one line
+	expect_identical(utils::capture.output(print(getGBIF(data.frame(a = numeric(0))))),
+		"getGBIF: no records")
+	# with records: the usual data.frame print
+	g <- getGBIF(data.frame(a = 1:2))
+	expect_identical(utils::capture.output(print(g)),
+		utils::capture.output(print(as.data.frame(g))))
+})
+
+test_that("a misspelled argument stops and names it; cd_round() arguments pass", {
+	expect_error(get_gbif("Fakus testus", occ_donwload_user = "u"),
+		"Unknown argument in get_gbif\\(\\): 'occ_donwload_user' \\(did you mean 'occ_download_user'\\?\\)")
+	expect_error(get_gbif("Fakus testus", foo = 1, bar = 2), "Unknown arguments.*'foo'.*'bar'")
+	expect_error(gbif.range:::.gbif_check_dots(c("T1", "")), "must be named")
+	expect_null(gbif.range:::.gbif_check_dots(c("T1", "reg_out_thresh", "value")))
+	expect_null(gbif.range:::.gbif_check_dots(NULL))
+})

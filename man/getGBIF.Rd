@@ -2,15 +2,24 @@
 % Please edit documentation in R/classes.R
 \name{getGBIF}
 \alias{getGBIF}
+\alias{print.getGBIF}
 \title{Constructor for \code{getGBIF} Objects}
 \usage{
 getGBIF(df)
+
+\method{print}{getGBIF}(x, ...)
 }
 \arguments{
 \item{df}{A data frame containing GBIF occurrence records.}
+
+\item{x}{A \code{getGBIF} object.}
+
+\item{...}{Passed to the \code{data.frame} print method.}
 }
 \value{
-An object of class \code{c("getGBIF", "data.frame")}.
+An object of class \code{c("getGBIF", "data.frame")}. Printed with no
+records, it shows one line with the reason (e.g. missing GBIF credentials)
+instead of its empty columns.
 }
 \description{
 Wrap a data frame in the \code{getGBIF} class used by downstream functions

@@ -39,6 +39,34 @@
 # protolite (Suggests) decodes the density maps used by grid and by the search windows
 .gbif_has_protolite <- function() requireNamespace("protolite", quietly = TRUE)
 
+# get_gbif(): arguments in '...' go to CoordinateCleaner::cd_round(). Any other
+# name (e.g. a misspelled argument) stops, with the closest get_gbif()
+# argument when there is one.
+.GBIF_CD_ROUND_ARGS <- c("T1", "reg_out_thresh", "reg_dist_min", "reg_dist_max",
+	"min_unique_ds_size", "test", "value")
+.gbif_check_dots <- function(dots) {
+	if (!length(dots)) return(invisible(NULL))
+	if (any(is.null(dots)) || any(!nzchar(dots))) {
+		stop("Arguments in '...' of get_gbif() must be named (they go to ",
+			"CoordinateCleaner::cd_round()).", call. = FALSE)
+	}
+	# cd_round() arguments that get_gbif() sets itself are not in the list
+	f <- tryCatch(names(formals(CoordinateCleaner::cd_round)), error = function(e) NULL)
+	ok <- union(.GBIF_CD_ROUND_ARGS,
+		setdiff(f, c("...", "x", "lon", "lat", "ds", "graphs", "verbose")))
+	bad <- setdiff(dots, ok)
+	if (!length(bad)) return(invisible(NULL))
+	own <- names(formals(get_gbif))
+	hint <- vapply(bad, function(b) {
+		m <- own[utils::adist(b, own)[1, ] <= 2]
+		if (length(m)) paste0(" (did you mean '", m[1], "'?)") else ""
+	}, character(1))
+	stop("Unknown argument", if (length(bad) > 1) "s", " in get_gbif(): ",
+		paste0("'", bad, "'", hint, collapse = ", "), ". Other arguments in '...' ",
+		"go to CoordinateCleaner::cd_round(): ", paste(ok, collapse = ", "), ".",
+		call. = FALSE)
+}
+
 
 #############################################################
 ### Name matching and counts (shared with get_gbif_count())
